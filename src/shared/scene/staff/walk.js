@@ -1,5 +1,5 @@
-// Marble Walk: the staff lies on a marble floor and runs on ahead. A glass ball for each hand hops
-// along it from note to note, landing on every note as it sounds, while the floor, the staff and
+// Marble Walk: the staff lies on a marble floor and runs on ahead. Glass balls, one for each hand or one
+// for every note, hop along it from note to note, landing as each sounds, while the floor, the staff and
 // the notes travel past underneath, as if the balls were walking across the floor. Ghosts fly across
 // the stage, and now and then the floor heats up under a faint mist (haunt.js). As the song builds
 // the balls catch fire, and big chords send a beam of light up through them (blaze.js).
@@ -8,27 +8,30 @@ import { litColor } from '../palettes.js';
 import { glowSprite, sphereSprite } from '../sprites.js';
 import { onPlane } from '../view.js';
 import { ballPlace, beamAt, beamsOf, drawBallFire, drawBeam, fireAt } from './blaze.js';
-import { ballAt, bouncePath } from './bounce.js';
+import { ballAt, ballsAt, bouncePath } from './bounce.js';
 import { drawAccidental, drawGlow, drawLedgers, drawRing, drawSpot, scrollPlacement } from './common.js';
 import { FLOOR_RIG } from './floor.js';
 import { drawGhosts, drawHeat, drawMist, heatAt } from './haunt.js';
 
 const HANDS = ['left', 'right'];
 
-function ballsAt(scene, t) {
-  return HANDS.map((hand) => {
-    const ball = ballAt(bouncePath(scene, hand), t, scene.layout);
-    return ball && { ...ball, hand };
-  }).filter(Boolean);
+/** Both hands' balls at t, each with its hand's landings and its radius (smaller when chords fill out). */
+function handBalls(scene, t, everyNote) {
+  const r = scene.layout.radius * (everyNote ? 1 : 1.35);
+  return HANDS.flatMap((hand) => {
+    const landings = bouncePath(scene, hand, everyNote);
+    return ballsAt(landings, t, scene.layout).map((ball) => ({ ...ball, hand, landings, r }));
+  });
 }
 
 /** The ball, its glow, and a short trail of where it just was. Off the floor, so it shows in the polish. */
 function drawBall(ctx, scene, t, palette, view, ball) {
   const { layout } = scene;
-  const r = layout.radius * 1.35;
-  const x = layout.playheadX;
+  const { r } = ball;
+  const x = layout.playheadX + ball.dx;
   const color = litColor(palette, ball.note);
-  const point = (y, height) => {
+  const point = ({ y, dx, height }) => {
+    const x = layout.playheadX + dx;
     if (view.depth) return view.project(x, y, -(height + r));
     // From straight above, a hop shows as the ball rising toward the eye: larger, and off its shadow.
     const p = view.project(x, y - height * 0.45);
@@ -36,15 +39,16 @@ function drawBall(ctx, scene, t, palette, view, ball) {
   };
   ctx.globalCompositeOperation = palette.blend;
   for (let k = 5; k >= 1; k--) {
-    const past = ballAt(bouncePath(scene, ball.hand), t - k * 0.025, layout);
-    const p = past && point(past.y, past.height);
+    const past = ballAt(ball.landings, t - k * 0.025, layout, ball.lane);
+    const p = past && point(past);
     if (!p) continue;
     const size = r * 3 * p.s * (1 - k / 7);
     ctx.globalAlpha = 0.16 * (1 - k / 6) * p.fog * view.opacity;
     ctx.drawImage(glowSprite(color), p.x - size / 2, p.y - size / 2, size, size);
   }
-  drawBallFire(ctx, view, ballPlace(scene, ball.hand, t), t, fireAt(scene, t), r, color, palette);
-  const p = point(ball.y, ball.height);
+  const place = ballPlace(layout, ball.landings, ball.lane, r, t);
+  drawBallFire(ctx, view, place, t, fireAt(scene, t), r, color, palette);
+  const p = point(ball);
   if (!p) return;
   const a = p.fog * view.opacity;
   const glow = r * 5 * p.s;
@@ -54,16 +58,17 @@ function drawBall(ctx, scene, t, palette, view, ball) {
   const size = 2 * r * p.s;
   ctx.globalAlpha = a;
   ctx.drawImage(sphereSprite(color), p.x - size / 2, p.y - size / 2, size, size);
-  const beam = beamAt(beamsOf(scene, ball.hand), t);
+  // One beam a hand, through its melody or bass ball.
+  const beam = ball.lead ? beamAt(beamsOf(scene, ball.hand), t) : 0;
   drawBeam(ctx, view, layout, palette, [x, ball.y, -(ball.height + r * 1.8)], r, color, beam);
 }
 
 /** The ball's shadow on the floor: tight and dark on landing, wide and faint at the top of a hop. */
 function drawShadow(ctx, scene, view, ball) {
   const { layout } = scene;
-  const x = layout.playheadX;
+  const x = layout.playheadX + ball.dx;
   const lift = Math.min(1, ball.height / (layout.space * 6));
-  const r = layout.radius * (1.3 + lift);
+  const r = ball.r * (0.96 + 0.74 * lift);
   const p = view.project(x, ball.y);
   if (!p) return;
   ctx.save();
@@ -81,9 +86,10 @@ function drawShadow(ctx, scene, view, ball) {
 export const marbleWalk = {
   id: 'marble-walk',
   name: 'Marble Walk',
-  description: 'A ball for each hand hops along a marble floor, catching fire as the song builds; ghosts drift by.',
+  description: 'Glass balls hop along a marble floor, catching fire as the song builds; ghosts drift by.',
+  everyNoteChoice: true, // a ball for each hand, or one for every note
   rig: FLOOR_RIG,
-  draw(ctx, scene, t, palette, view) {
+  draw(ctx, scene, t, palette, view, everyNote) {
     const { layout } = scene;
     const r = layout.radius;
     const heat = heatAt(scene, t);
@@ -106,16 +112,16 @@ export const marbleWalk = {
       drawSpot(ctx, view, x, note.y, r * (0.9 + 0.3 * b), color, alpha * (0.5 + 0.5 * Math.max(on, b)));
     }
     drawMist(ctx, view, layout, t, heat);
-    const balls = ballsAt(scene, t);
+    const balls = handBalls(scene, t, everyNote);
     for (const ball of balls) drawShadow(ctx, scene, view, ball);
     // The nearer ball last, so it passes in front.
-    const depth = (ball) => (view.depth ? view.depthOf(layout.playheadX, ball.y, -ball.height) : 0);
+    const depth = (ball) => (view.depth ? view.depthOf(layout.playheadX + ball.dx, ball.y, -ball.height) : 0);
     for (const ball of balls.sort((a, b) => depth(b) - depth(a))) drawBall(ctx, scene, t, palette, view, ball);
     drawGhosts(ctx, view, layout, palette, scene, t);
   },
   /** Only what is off the floor (the balls and ghosts), for its reflection. */
-  drawRaised(ctx, scene, t, palette, view) {
-    for (const ball of ballsAt(scene, t)) drawBall(ctx, scene, t, palette, view, ball);
+  drawRaised(ctx, scene, t, palette, view, everyNote) {
+    for (const ball of handBalls(scene, t, everyNote)) drawBall(ctx, scene, t, palette, view, ball);
     drawGhosts(ctx, view, scene.layout, palette, scene, t);
   },
 };

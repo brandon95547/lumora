@@ -62,7 +62,10 @@ Space plays and pauses the preview.
 In **Marble Walk** (the first animation, and where Lumora opens) the staff lies on a dark,
 polished marble floor and runs on ahead like a road. A glass ball for each hand hops along it,
 landing on every note as it sounds (a chord is one landing, on the right hand's top note or the left
-hand's bottom note), with its shadow and reflection on the floor below. The floor's tiles, the
+hand's bottom note), with its shadow and reflection on the floor below. With **A ball for every
+note** switched on, each note of a chord gets its own ball: a ball splits into as many as the chord
+needs, and they close back together for a single note (the balls are a little smaller, and a big
+chord's beam rises through one of them). The floor's tiles, the
 staff and the lit notes travel toward the camera with the music, so the balls seem to walk across
 the floor. The clefs pass by as the song begins. As the song goes on, translucent ghosts fly across the stage,
 more often as it builds; and at its most energetic moments (never two within 8 seconds) the floor

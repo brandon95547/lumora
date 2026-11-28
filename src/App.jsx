@@ -22,6 +22,7 @@ const START_LOOK = {
   titleSizeId: 'large',
   camera: defaultCamera(KINDS[0]),
   flatZoom: 1, // how close the 2D view comes, in styles that zoom in 2D
+  everyNote: false, // Marble Walk: a ball for every note, rather than one for each hand
 };
 
 export function App() {
@@ -54,6 +55,7 @@ export function App() {
       titleScale: titleSizeById(look.titleSizeId).scale,
       camera: look.view === '3d' ? look.camera : null,
       flatZoom: look.flatZoom,
+      everyNote: look.everyNote,
     }),
     [look, titleFont],
   );

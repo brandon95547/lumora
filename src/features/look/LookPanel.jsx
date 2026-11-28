@@ -6,6 +6,7 @@ import { animationById, defaultCamera, KINDS, rigOf } from '../../shared/scene/k
 import { Choice } from '../../shared/ui/Choice.jsx';
 import { Panel } from '../../shared/ui/Panel.jsx';
 import { Slider } from '../../shared/ui/Slider.jsx';
+import { Switch } from '../../shared/ui/Switch.jsx';
 import { CameraControls } from './CameraControls.jsx';
 
 const VIEWS = [
@@ -66,6 +67,9 @@ export function LookPanel({ look, onChange }) {
           />
           <p className="text-caption text-faint">{current.description}</p>
         </div>
+        {current.everyNoteChoice && (
+          <Switch label="A ball for every note" checked={look.everyNote} onChange={set('everyNote')} />
+        )}
         <Choice label="View" options={VIEWS} value={look.view} onChange={set('view')} />
         {camera && <CameraControls rig={rig} camera={camera} onChange={set('camera')} />}
         {!camera && kind.flatZoomRange && (

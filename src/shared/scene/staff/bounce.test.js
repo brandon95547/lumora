@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeNotes } from '../../notes.js';
 import { prepareScene } from '../scene.js';
-import { ballAt, bouncePath } from './bounce.js';
+import { ballAt, ballsAt, bouncePath } from './bounce.js';
 
 const scene = prepareScene(
   normalizeNotes([
@@ -57,5 +57,26 @@ describe('ballAt', () => {
 
   it('is absent for a hand with no notes', () => {
     expect(ballAt([], 1, layout)).toBeNull();
+  });
+});
+
+describe('a ball for every note', () => {
+  const every = bouncePath(scene, 'right', true);
+  const heading = (t) => ballsAt(every, t, layout).map((b) => b.note.pitch);
+
+  it('stands a ball on each note of a chord, one of them leading', () => {
+    const balls = ballsAt(every, 1, layout);
+    expect(balls.map((b) => b.y)).toEqual([yOf(72), yOf(76)]);
+    expect(balls.map((b) => b.lead)).toEqual([false, true]);
+  });
+
+  it('closes back into one ball for a single note, and splits for a chord', () => {
+    expect(heading(1.25)).toEqual([74, 74]); // both on their way to the one note
+    expect(heading(1.5)).toEqual([74]);
+    expect(ballsAt(every, 0.5, layout)).toHaveLength(2); // falling in onto the first chord
+  });
+
+  it('leaves the one-ball path as it was', () => {
+    expect(ballsAt(right, 1, layout)).toHaveLength(1);
   });
 });

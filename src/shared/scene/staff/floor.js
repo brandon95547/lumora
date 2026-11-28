@@ -148,7 +148,7 @@ function drawMarble(ctx, view, layout, palette, t, { from, to, across }) {
 }
 
 /** Marble Walk's scene: the floor, the reflections in its polish, the staff on it, then the animation. */
-export function renderFloor(ctx, scene, t, animation, palette, camera) {
+export function renderFloor(ctx, scene, t, animation, palette, camera, { everyNote } = {}) {
   const { layout } = scene;
   const centerY = (layout.grandTop + layout.grandBottom) / 2;
   if (!camera) {
@@ -157,7 +157,7 @@ export function renderFloor(ctx, scene, t, animation, palette, camera) {
     drawMarble(ctx, view, layout, palette, t, { from: 0, to: layout.width, across: layout.height });
     drawAmbient(ctx, scene, t, palette, layout.width / 2, centerY);
     drawStaff(ctx, view, layout, palette);
-    animation.draw(ctx, scene, t, palette, view);
+    animation.draw(ctx, scene, t, palette, view, everyNote);
     return;
   }
   const view = floorView(layout, camera, t);
@@ -170,9 +170,10 @@ export function renderFloor(ctx, scene, t, animation, palette, camera) {
   });
   // The polish: what rises off the floor shows in it, faintly, upside down.
   ctx.globalCompositeOperation = palette.blend;
-  animation.drawRaised(ctx, scene, t, palette, mirrored(view, 'z', 0, palette.blend === 'lighter' ? 0.3 : 0.16));
+  const polish = mirrored(view, 'z', 0, palette.blend === 'lighter' ? 0.3 : 0.16);
+  animation.drawRaised(ctx, scene, t, palette, polish, everyNote);
   ctx.globalCompositeOperation = 'source-over';
   drawAmbient(ctx, scene, t, palette, layout.width / 2, centerY);
   drawStaff(ctx, view, layout, palette);
-  animation.draw(ctx, scene, t, palette, view);
+  animation.draw(ctx, scene, t, palette, view, everyNote);
 }

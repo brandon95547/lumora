@@ -121,16 +121,14 @@ export function drawBeam(ctx, view, layout, palette, point, radius, color, power
 }
 
 /**
- * Where a hand's ball was at `time`, seen in the frame at `now` (staff x, y, z): the floor carries
- * the music toward the camera, so where it was is that much nearer, and its flames stream back.
+ * Where a ball was at `time`, seen in the frame at `now` (staff x, y, z): the floor carries the
+ * music toward the camera, so where it was is that much nearer, and its flames stream back.
+ * `landings` are its hand's, `lane` which of the hand's balls it is, `r` its radius.
  */
-export function ballPlace(scene, hand, now) {
-  const { layout } = scene;
-  const r = layout.radius * 1.35;
-  const landings = bouncePath(scene, hand);
+export function ballPlace(layout, landings, lane, r, now) {
   return (time) => {
-    const b = ballAt(landings, time, layout);
+    const b = ballAt(landings, time, layout, lane);
     const x = layout.playheadX + (time - now) * layout.pixelsPerSecond;
-    return b ? [x, b.y, -(b.height + r)] : [x, 0, -r];
+    return b ? [x + b.dx, b.y, -(b.height + r)] : [x, 0, -r];
   };
 }

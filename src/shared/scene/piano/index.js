@@ -12,7 +12,7 @@ const PIANO_ANGLES = [
   { id: 'overhead', label: 'Overhead', turn: 0, tilt: 72, zoom: 1.9 },
 ];
 
-function render(ctx, scene, t, animation, palette, camera, flatZoom) {
+function render(ctx, scene, t, animation, palette, camera, { flatZoom } = {}) {
   ctx.drawImage(depthBackdrop(scene.layout, palette), 0, 0);
   const view = pianoView(scene, camera, t, flatZoom);
   animation.draw(ctx, scene, t, palette, view, pianoOf(scene));

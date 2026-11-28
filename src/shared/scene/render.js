@@ -29,18 +29,19 @@ function drawProgress(ctx, layout, palette, t, duration) {
 
 /**
  * `animation` carries its kind; `camera` is null for 2D, where `flatZoom` (for a kind with a
- * `flatZoomRange`) comes in closer; `titleFont` must already be loaded.
+ * `flatZoomRange`) comes in closer; `everyNote` (for an animation with `everyNoteChoice`) gives each
+ * note its own ball; `titleFont` must already be loaded.
  */
 export function renderFrame(
   ctx,
   scene,
-  { t, animation, palette, title, titleFont = CLEAN_FONT, titleScale = 1, camera, flatZoom = 1 },
+  { t, animation, palette, title, titleFont = CLEAN_FONT, titleScale = 1, camera, flatZoom = 1, everyNote = false },
 ) {
   const { layout } = scene;
   ctx.save();
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
-  animation.kind.render(ctx, scene, t, animation, palette, camera, flatZoom);
+  animation.kind.render(ctx, scene, t, animation, palette, camera, { flatZoom, everyNote });
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   drawTitle(ctx, layout, palette, title, titleFont, titleScale);
