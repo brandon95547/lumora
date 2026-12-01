@@ -101,14 +101,15 @@ close (Distance goes up to 4×). In 2D the camera looks straight down, the galax
 song or a score. In **Through the Storm** a dark ball and a light ball fly down a tunnel of dark,
 towering storm clouds toward a blaze of light at its end, the way into another dimension, with rays
 of that light falling through the gaps, mist streaking past, and a faint warm glow (amber, rose,
-gold) slowly fading in and out behind the clouds. The sound is read 100 times a
-second (`doomsday/sound.js`): its **low end** (under 160 Hz: bass and drums) moves the dark ball and
-its **high end** (over 2.8 kHz: cymbals, treble) the light one, each swelling and pushing out as its
-end gets louder. Both shine with a heavenly light that falls on the clouds around them: the
-dark ball like the sun in an eclipse, a black sphere with a blazing corona, a burning rim and a jewel
-of light turning round its edge; the light ball radiant, white-hot in a golden bloom, with a halo and
-a star's glint. Their rays lengthen and their halos widen as their end of the sound swells. The two circle each other faster, and the tunnel rushes by faster, the louder the
-whole sound is. Each hit in an end throws off a smaller ball of its kind that spirals away into the
+gold) slowly fading in and out behind the clouds. The sound is read 100 times a second (`doomsday/sound.js`, `lines.js`). Each ball traces
+the line its register's moving sound draws: the dark ball the low register (55–400 Hz: bass, cellos),
+the light ball the high (400 Hz–6 kHz: violins, voices, the melody). In each register the pitches
+that just got louder (new notes, a bow's swell, vibrato) count most, so a ball follows what is
+moving rather than what is merely loud: it rises as its line climbs and falls as it descends, and
+the busier its register, the wider and faster it swings, out into the clouds of the walls and on
+ahead into them, passing behind the nearer clouds with its light glowing through. Each ball swells
+with its end of the sound (under 160 Hz for the dark, over 2.8 kHz for the light), and the tunnel
+rushes by faster the louder the whole sound is. Both shine with a heavenly light: the dark ball like the sun in an eclipse, a black sphere with a blazing corona, a burning rim and a jewel of light turning round its edge; the light ball radiant, white-hot in a golden bloom, with a halo and a star's glint. Their rays lengthen and their halos widen as their end of the sound swells. Each hit in an end throws off a smaller ball of its kind that spirals away into the
 light, and each bass hit sets off lightning in the clouds. In 3D the angles are Straight, Banked,
 Close and Wide; in 2D the camera looks straight down the tunnel.
 

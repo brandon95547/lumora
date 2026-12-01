@@ -203,7 +203,7 @@ function drawPortal(ctx, view, storm, t, heard) {
  * nearer they are to the light ahead, and all at once by lightning. The sky overhead is left open
  * in places, so the light shows through.
  */
-function drawClouds(ctx, view, storm, t, flash) {
+function drawClouds(ctx, view, storm, t, flash, among) {
   const { width: w, height: h } = view.layout;
   const most = Math.max(w, h) * 1.6;
   const puffs = [];
@@ -214,7 +214,14 @@ function drawClouds(ctx, view, storm, t, flash) {
     puffs.push({ i, angle, d: ahead(s, view.travel) });
   }
   puffs.sort((a, b) => b.d - a.d);
+  // What flies among the clouds is drawn in its place by depth: behind the nearer puffs, in front of
+  // the farther.
+  const waiting = [...among].sort((a, b) => b.d - a.d);
+  const drawUpTo = (d) => {
+    while (waiting.length && waiting[0].d >= d) waiting.shift().draw(ctx);
+  };
   for (const { i, angle, d } of puffs) {
+    drawUpTo(d);
     // Far off, the clouds thin into the glow, so the light at the end shows through.
     const fade = fadeAt(d) * Math.max(0, Math.min(1, (PORTAL - d) / (PORTAL - 60)));
     if (fade <= 0.02) continue;
@@ -244,6 +251,7 @@ function drawClouds(ctx, view, storm, t, flash) {
       edge,
     );
   }
+  drawUpTo(-Infinity);
 }
 
 /** Mist streaming past, as fast as we fly. */
@@ -307,15 +315,20 @@ function drawLightning(ctx, view, storm, t, hits) {
   }
 }
 
-/** The storm, from the sky and the light at its end to the clouds and mist rushing past. */
-export function drawTunnel(ctx, view, storm, t, heard, speed, lowHits) {
+/**
+ * The storm, from the sky and the light at its end to the clouds and mist rushing past. `among` is
+ * what flies among the clouds (`{ d, draw, shine }`, balls.js): each drawn at its depth, then its
+ * `shine` glowing through the clouds.
+ */
+export function drawTunnel(ctx, view, storm, t, heard, speed, lowHits, among = []) {
   const flash = flashAt(lowHits, t);
   drawSky(ctx, view, storm, heard, flash);
   ctx.globalCompositeOperation = 'lighter';
   drawWarmth(ctx, view, t);
   drawRays(ctx, view, storm, t, heard);
   drawPortal(ctx, view, storm, t, heard);
-  drawClouds(ctx, view, storm, t, flash);
+  drawClouds(ctx, view, storm, t, flash, among);
+  for (const item of among) item.shine?.(ctx);
   drawLightning(ctx, view, storm, t, lowHits);
   drawWisps(ctx, view, storm, heard, speed);
   ctx.globalCompositeOperation = 'source-over';

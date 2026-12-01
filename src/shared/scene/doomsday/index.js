@@ -3,7 +3,7 @@
 // dark storm clouds toward a blaze of light, the way into another dimension (Through the Storm). In
 // 3D the camera can look off the tunnel's line; in 2D it looks straight down it.
 import { litColor } from '../palettes.js';
-import { drawBalls, THROWN_LIFE } from './balls.js';
+import { ballsAmong, THROWN_LIFE } from './balls.js';
 import { hitsBetween, soundAt, soundOf } from './sound.js';
 import { drawTunnel, FLASH_LIFE, stormColors, tunnelView } from './tunnel.js';
 
@@ -29,9 +29,10 @@ export const throughTheStorm = {
       dark: litColor(palette, { hand: 'left', pitch: 48 }),
       light: litColor(palette, { hand: 'right', pitch: 72 }),
     };
-    drawTunnel(ctx, view, stormColors(palette), t, heard, speed, hitsBetween(sound?.lowHits, t - FLASH_LIFE, t));
     const recent = (hits) => hitsBetween(hits, t - THROWN_LIFE, t);
-    drawBalls(ctx, view, palette, t, heardAt, { low: recent(sound?.lowHits), high: recent(sound?.highHits) }, colors);
+    const balls = ballsAmong(view, t, heardAt, { low: recent(sound?.lowHits), high: recent(sound?.highHits) }, colors);
+    const flashes = hitsBetween(sound?.lowHits, t - FLASH_LIFE, t);
+    drawTunnel(ctx, view, stormColors(palette), t, heard, speed, flashes, balls);
   },
 };
 

@@ -1,8 +1,10 @@
 // What Doomsday hears: the song's sound read 100 times a second into how loud its low end (the
-// bass and drums, which move the dark ball), its high end (the treble, cymbals and melody's edge,
-// which move the light ball) and the whole of it are, and the moments each end is struck. Worked out
+// bass and drums, the dark ball's) and its high end (the treble and cymbals, the light ball's) and
+// the whole of it are, the moments each end is struck, and the line each register's moving sound
+// draws (lines.js), which the balls trace. Worked out
 // once per sound, from the samples themselves, so it follows a recording as closely as a MIDI song's
 // own sound; reading it is a pure function of t.
+import { linesOf } from './lines.js';
 
 export const RATE = 100; // readings a second
 const LOW_CUT = 160; // Hz: under this is the low end
@@ -10,7 +12,7 @@ const HIGH_CUT = 2800; // Hz: over this is the high end
 const ATTACK = 0.55; // how much of a rise an envelope takes each reading
 const RELEASE = 0.09; // and of a fall
 const SPEED = [34, 80]; // world units a second through the tunnel, quiet to loud
-const SPIN = [0.45, 2.4]; // radians a second the two balls circle each other, quiet to loud
+const SWAY = [0.35, 2.2]; // radians a second a ball swings across the tunnel, still to busiest
 
 /** A two-pole filter (RBJ's cookbook), low-pass or high-pass at `cut` Hz. */
 function filter(input, rate, cut, high) {
@@ -109,14 +111,17 @@ export function analyzeSound(buffer) {
   const high = normalized(levels(filter(mono, rate, HIGH_CUT, true), step, count));
   const full = normalized(levels(mono, step, count));
   const loud = envelope(full);
+  const lines = linesOf(mono, rate, count, RATE);
   return {
+    ...lines,
     low: envelope(low),
     high: envelope(high),
     full: loud,
     lowHits: hitsOf(low, 0.14),
     highHits: hitsOf(high, 0.1),
     travel: accumulated(loud, SPEED),
-    spin: accumulated(loud, SPIN),
+    lowSway: accumulated(lines.lowMotion, SWAY),
+    highSway: accumulated(lines.highMotion, SWAY),
   };
 }
 
@@ -136,19 +141,39 @@ function at(values, t) {
   return values[i] + (next - values[i]) * (x - i);
 }
 
-/** Everything heard at t: `low`, `high` and `full` 0–1, how far we have `travel`led and the balls' `spin`. */
+/**
+ * Everything heard at t: `low`, `high` and `full` 0–1; how far we have `travel`led; and each
+ * register's line, its `pitch` and `motion` 0–1 and how far its ball has swung (`sway`).
+ */
 export function soundAt(sound, t) {
   if (!sound || t < 0) {
     // Before the song (or while there is no sound yet), carried on at the quiet speed, so nothing
     // jumps as it starts.
-    return { low: 0, high: 0, full: 0, travel: SPEED[0] * t, spin: SPIN[0] * t };
+    const sway = SWAY[0] * t;
+    return {
+      low: 0,
+      high: 0,
+      full: 0,
+      travel: SPEED[0] * t,
+      lowPitch: 0.3,
+      highPitch: 0.6,
+      lowMotion: 0,
+      highMotion: 0,
+      lowSway: sway,
+      highSway: sway,
+    };
   }
   return {
     low: at(sound.low, t),
     high: at(sound.high, t),
     full: at(sound.full, t),
     travel: at(sound.travel, t),
-    spin: at(sound.spin, t),
+    lowPitch: at(sound.lowPitch, t),
+    highPitch: at(sound.highPitch, t),
+    lowMotion: at(sound.lowMotion, t),
+    highMotion: at(sound.highMotion, t),
+    lowSway: at(sound.lowSway, t),
+    highSway: at(sound.highSway, t),
   };
 }
 

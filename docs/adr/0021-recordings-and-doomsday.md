@@ -40,3 +40,14 @@ doesn't need notes: it follows the sound itself.
 - Reading a four-minute song's sound takes well under a second, once, the first time Doomsday
   draws it.
 - The first screen grew about 4 KB (gzipped), within the 10 KB alarm.
+
+## Update: the balls follow what is moving
+
+The balls first circled each other at a pace set by loudness. They now trace the music's lines
+(`doomsday/lines.js`): the sound's spectrum is read (a 1024-point FFT of the sound at 24 kHz, every
+20 ms, filled in to 100 readings a second), and in the low register (55–400 Hz) and the high
+(400 Hz–6 kHz) the pitches that just got louder count most, so a violin's moving melody draws the
+light ball's line rather than a held chord or a cymbal. A ball's height is its line's pitch, and how
+much is changing sets how wide and fast it swings and how far on ahead it flies, out into the
+clouds. The clouds now draw the balls among them by depth, so a ball passes behind the nearer
+clouds, with its light glowing through. A four-minute song is read in about a second, once.

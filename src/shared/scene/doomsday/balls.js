@@ -1,26 +1,37 @@
-// Doomsday's balls: a dark one moved by the sound's low end and a light one by its high end, flying
-// ahead of us down the storm's tunnel and circling each other, faster the louder it gets. Both shine
-// with a heavenly light (the dark one as the sun does in an eclipse), lighting the clouds round them;
-// each swells, blazes and pushes out with its end of the sound. Every hit in an end throws off a smaller ball of its kind,
-// which spirals away down the tunnel and into the light at its end.
+// Doomsday's balls: a dark one for the low register and a light one for the high, flying ahead of
+// us down the storm's tunnel. Each traces the line its register's moving sound draws (lines.js): up
+// with the melody as it climbs, down as it falls, and swinging wider and faster, out into the clouds
+// of the walls and on ahead into them, the more is moving. Both shine with a heavenly light (the dark
+// one as the sun does in an eclipse) that glows through the clouds they pass into; each swells and
+// blazes with its end of the sound. Every hit in an end throws off a smaller ball of its kind, which
+// spirals away down the tunnel and into the light at its end.
 import { noise } from '../envelope.js';
 import { glowSprite, mixColors, sphereSprite, withAlpha } from '../sprites.js';
 import { PORTAL, RADIUS } from './tunnel.js';
 
-const LEAD = 24; // how far ahead the two balls fly
+const LEAD = 30; // how far ahead the two balls fly, on average
 const THROWN_LIFE = 2.4; // seconds a thrown ball takes to reach the portal
 const DARK = '#110c1a';
 const LIGHT = '#f3efff';
 
-/** Where a lead ball is, `d` ahead, and its world radius: `side` 0 the dark ball, 1 the light. */
+/**
+ * Where a lead ball is, `d` ahead, round the tunnel's middle, and its world radius: `side` 0 the dark
+ * ball (the low register), 1 the light (the high).
+ */
 function leadOf(heard, side) {
   const level = side ? heard.high : heard.low;
-  const angle = heard.spin + side * Math.PI;
-  const orbit = RADIUS * (0.2 + 0.22 * heard.full) * (1 + 0.5 * level);
+  const pitch = side ? heard.highPitch : heard.lowPitch;
+  const motion = side ? heard.highMotion : heard.lowMotion;
+  const sway = side ? heard.highSway : heard.lowSway;
+  // Across: swinging side to side, the wider the more is moving, out into the clouds of the walls.
+  const x = Math.sin(sway + side * Math.PI) * RADIUS * (0.3 + 1.2 * motion);
+  // Up and down: the register's line, its high notes high (the light ball a little above the dark).
+  const y = (0.5 - pitch) * RADIUS * 2.4 + (side ? -0.2 : 0.2) * RADIUS;
   return {
-    d: LEAD + 3 * Math.sin(heard.spin * 0.5 + side * Math.PI) - 5 * level,
-    angle,
-    orbit,
+    // Near and far: drifting on ahead into the clouds and back.
+    d: LEAD + 15 * Math.sin(sway * 0.43 + side * 2.2) * (0.3 + 0.7 * motion) - 4 * level,
+    angle: Math.atan2(y, x),
+    orbit: Math.hypot(x, y),
     radius: (side ? 0.8 : 0.95) * (1 + 0.6 * level),
     level,
   };
@@ -147,51 +158,84 @@ function drawLight(ctx, p, r, tint, level, alpha, t, grand) {
   glint(ctx, p, r, '#ffffff', alpha * (0.55 + 0.45 * level), r * (grand ? 5 + 4 * level : 2.5));
 }
 
+/** A line of light between two points of a ball's path. */
+function streak(ctx, view, from, to, color, width, alpha) {
+  const p = view.project(...view.place(to.d, to.angle, to.orbit));
+  const q = view.project(...view.place(from.d, from.angle, from.orbit));
+  if (!p || !q) return;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = Math.min(1, alpha);
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1, width * p.s);
+  ctx.beginPath();
+  ctx.moveTo(q.x, q.y);
+  ctx.lineTo(p.x, p.y);
+  ctx.stroke();
+}
+
 /**
- * Both lead balls and every thrown ball still in flight. `heardAt(time)` is the sound at a time;
- * `hits` the low and high ends' hits in the last THROWN_LIFE seconds.
+ * Both lead balls and every thrown ball still in flight, each as `{ d, draw, shine }` for the
+ * clouds to draw among by depth (`shine` is the lead balls' light glowing through the clouds in
+ * front of them). `heardAt(time)` is the sound at a time; `hits` the low and high ends' hits in the
+ * last THROWN_LIFE seconds.
  */
-export function drawBalls(ctx, view, palette, t, heardAt, { low, high }, colors) {
-  const balls = [];
+export function ballsAmong(view, t, heardAt, { low, high }, colors) {
+  const items = [];
   const heard = heardAt(t);
+  const place = (ball) => view.project(...view.place(ball.d, ball.angle, ball.orbit));
   for (const side of [0, 1]) {
+    const color = side ? colors.light : colors.dark;
+    const glow = side ? mixColors(color, '#fff1c8', 0.55) : mixColors(color, '#ffffff', 0.35);
     const lead = leadOf(heard, side);
-    balls.push({ ...lead, side, alpha: 1, trail: null, grand: true });
+    // Its trail: where it was a moment ago, left behind as we fly on.
+    const past = [1, 2, 3, 4, 5, 6].map((k) => {
+      const then = heardAt(t - k * 0.035);
+      const ball = leadOf(then, side);
+      return { ...ball, d: ball.d - (heard.travel - then.travel) };
+    });
+    items.push({
+      d: lead.d,
+      draw(ctx) {
+        let next = lead;
+        past.forEach((ball, k) => {
+          streak(ctx, view, ball, next, glow, lead.radius * (1 - k / 7), 0.5 * (1 - k / 6));
+          next = ball;
+        });
+        const p = place(lead);
+        if (!p) return;
+        const r = Math.max(1.5, lead.radius * p.s);
+        if (side) drawLight(ctx, p, r, color, lead.level, 1, t, true);
+        else drawDark(ctx, p, r, color, lead.level, 1, t, true);
+      },
+      shine(ctx) {
+        const p = place(lead);
+        if (!p) return;
+        ctx.globalCompositeOperation = 'lighter';
+        bloom(ctx, p, Math.max(1.5, lead.radius * p.s), 5, glow, 0.16 + 0.2 * lead.level);
+      },
+    });
     for (const hit of side ? high : low) {
       const age = t - hit.time;
       if (age < 0 || age > THROWN_LIFE) continue;
       const start = leadOf(heardAt(hit.time), side);
       const now = thrownAt(start, hit, age, side);
       const before = thrownAt(start, hit, Math.max(0, age - 0.08), side);
-      balls.push({ ...now, side, level: hit.strength, alpha: 1 - now.u ** 3, trail: before });
+      const alpha = 1 - now.u ** 3;
+      items.push({
+        d: now.d,
+        draw(ctx) {
+          streak(ctx, view, before, now, side ? glow : color, now.radius * 0.7, 0.6 * alpha);
+          const p = place(now);
+          if (!p) return;
+          const r = Math.max(1.5, now.radius * p.s);
+          if (side) drawLight(ctx, p, r, color, hit.strength, alpha, t, false);
+          else drawDark(ctx, p, r, color, hit.strength, alpha, t, false);
+        },
+      });
     }
   }
-  // Farthest first, so nearer balls pass in front.
-  balls.sort((a, b) => b.d - a.d);
-  for (const ball of balls) {
-    const p = view.project(...view.place(ball.d, ball.angle, ball.orbit));
-    if (!p) continue;
-    const color = ball.side ? colors.light : colors.dark;
-    if (ball.trail) {
-      const q = view.project(...view.place(ball.trail.d, ball.trail.angle, ball.trail.orbit));
-      if (q) {
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.6 * ball.alpha;
-        ctx.strokeStyle = ball.side ? mixColors(color, '#ffffff', 0.4) : color;
-        ctx.lineCap = 'round';
-        ctx.lineWidth = Math.max(1, ball.radius * p.s * 0.7);
-        ctx.beginPath();
-        ctx.moveTo(q.x, q.y);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-      }
-    }
-    const r = Math.max(1.5, ball.radius * p.s);
-    if (ball.side) drawLight(ctx, p, r, color, ball.level, ball.alpha, t, ball.grand);
-    else drawDark(ctx, p, r, color, ball.level, ball.alpha, t, ball.grand);
-  }
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = 1;
+  return items;
 }
 
 export { THROWN_LIFE };
