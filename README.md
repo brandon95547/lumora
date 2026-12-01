@@ -56,10 +56,9 @@ Then open <http://localhost:5180>. A short demo is loaded so you can try every s
    undoes the move.
 5. **Video.** Choose the shape (9:16 or 16:9) and 30 or 60 fps, and press **Make the video**. It
    renders faster than real time; then download the MP4, named after the title (or the song's file
-   when there is none). The video is made in **10-bit color** when the browser can encode it, so the
-   long, soft gradients of the glows, clouds and skies don't step into bands: HEVC first (plays on
-   Apple devices and is taken by TikTok, Reels and YouTube), then AV1, then VP9 (browsers and
-   YouTube; QuickTime can't play it). Otherwise it is 8-bit H.264. The Video panel says which it made.
+   when there is none). The video always plays everywhere (QuickTime, iPhone Photos, TikTok, Reels, YouTube): AAC sound,
+   and **10-bit HEVC** when the browser can encode it, so the long, soft gradients of the glows, clouds
+   and skies don't step into bands; otherwise standard 8-bit H.264. The Video panel says which it made.
 
 The options are in one accordion: opening a section closes the others, and each section's header
 sums up what is set inside it.

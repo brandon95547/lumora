@@ -2,6 +2,8 @@
 
 Date: 2026-12-01
 
+Replaced by [ADR 23](0023-videos-that-play-everywhere.md): 10-bit only as HEVC, never AV1 or VP9.
+
 ## Context
 
 The videos are full of long, soft gradients: glows, dark skies, the storm's clouds. In 8-bit color

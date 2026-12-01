@@ -32,29 +32,25 @@ export class ExportError extends Error {
 }
 
 /**
- * 10-bit color first, where this browser can encode it: the glows, the clouds and dark skies are
- * long, soft gradients, which 8 bits step into visible bands. HEVC (plays on Apple devices and
- * everywhere the platforms take uploads), then AV1, then VP9 (browsers and YouTube; not QuickTime).
+ * 10-bit color where this browser can encode it as HEVC: the glows, the clouds and dark skies are
+ * long, soft gradients, which 8 bits step into visible bands. Only HEVC, because the video must play
+ * everywhere it goes (QuickTime, iPhone Photos, TikTok, Reels, YouTube); AV1 and VP9 don't, so they
+ * are never made (ADR 23). Otherwise 8-bit H.264.
  */
-const DEEP = [
-  { codec: 'hevc', fullCodecString: 'hvc1.2.4.L123.B0', name: 'HEVC' }, // Main 10, level 4.1
-  { codec: 'av1', fullCodecString: 'av01.0.09M.10', name: 'AV1' }, // Main, level 4.1, 10-bit
-  { codec: 'vp9', fullCodecString: 'vp09.02.41.10', name: 'VP9' }, // profile 2, level 4.1, 10-bit
-];
-const NAMES = { avc: 'H.264', hevc: 'HEVC', vp9: 'VP9', av1: 'AV1' };
+const DEEP = { codec: 'hevc', fullCodecString: 'hvc1.2.4.L123.B0', name: 'HEVC' }; // Main 10, level 4.1
+const PLAYS_EVERYWHERE = ['avc', 'hevc']; // in 8 bits
+const NAMES = { avc: 'H.264', hevc: 'HEVC' };
 
-/** The deepest video encoding this browser can make: `{ codec, fullCodecString?, name, depth }`, or null. */
+/** The deepest video encoding this browser can make that plays everywhere: `{ codec, fullCodecString?, name, depth }`, or null. */
 async function videoEncodingFor(width, height, frameRate) {
-  for (const deep of DEEP) {
-    const can = await canEncodeVideo(deep.codec, {
-      width,
-      height,
-      frameRate,
-      fullCodecString: deep.fullCodecString,
-    }).catch(() => false);
-    if (can) return { ...deep, depth: 10 };
-  }
-  const codec = await getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width, height, frameRate });
+  const deep = await canEncodeVideo(DEEP.codec, {
+    width,
+    height,
+    frameRate,
+    fullCodecString: DEEP.fullCodecString,
+  }).catch(() => false);
+  if (deep) return { ...DEEP, depth: 10 };
+  const codec = await getFirstEncodableVideoCodec(PLAYS_EVERYWHERE, { width, height, frameRate });
   return codec && { codec, name: NAMES[codec], depth: 8 };
 }
 
@@ -62,12 +58,15 @@ export async function exportVideo({ scene, audio, look, fps, onProgress, signal 
   const { width, height } = scene.layout;
   const encoding = await videoEncodingFor(width, height, fps);
   if (!encoding) throw new ExportError('This browser cannot make videos. Try Chrome, Edge or Safari.');
+  // AAC only: Opus would play in browsers but not in QuickTime or on an iPhone.
   const audioCodec = audio
-    ? await getFirstEncodableAudioCodec(['aac', 'opus'], {
+    ? await getFirstEncodableAudioCodec(['aac'], {
         numberOfChannels: audio.numberOfChannels,
         sampleRate: audio.sampleRate,
       })
     : null;
+  if (audio && !audioCodec)
+    throw new ExportError('This browser cannot make the sound for the video. Try Chrome, Edge or Safari.');
 
   const canvas = makeCanvas(width, height);
   const ctx = canvas.getContext('2d', { alpha: false });

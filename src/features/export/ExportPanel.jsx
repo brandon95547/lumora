@@ -103,10 +103,8 @@ export function ExportPanel({ scene, audio, look, format, onFormat, name, disabl
         <p className="text-caption text-faint">
           {result.depth}-bit {result.codec}
           {result.depth < 10
-            ? ': this browser can’t make 10-bit video, so it is 8-bit.'
-            : result.codec === 'VP9'
-              ? ': plays in browsers and on YouTube, not in QuickTime.'
-              : '.'}
+            ? ': this browser can’t make 10-bit HEVC, so it is 8-bit H.264, which plays everywhere.'
+            : '.'}
         </p>
       )}
       {error && (
