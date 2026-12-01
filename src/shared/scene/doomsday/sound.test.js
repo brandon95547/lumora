@@ -53,4 +53,9 @@ describe('analyzeSound', () => {
     const pace = (t) => (soundAt(sound, t + 0.05).travel - soundAt(sound, t).travel) / 0.05;
     expect(pace(1.05)).toBeGreaterThan(pace(0.5));
   });
+
+  it('flies faster as the song goes on, at the same loudness', () => {
+    const pace = (t) => (soundAt(sound, t + 0.05).travel - soundAt(sound, t).travel) / 0.05;
+    expect(pace(3.7)).toBeGreaterThan(pace(0.5) * 1.8); // both in silence
+  });
 });

@@ -12,6 +12,7 @@ const HIGH_CUT = 2800; // Hz: over this is the high end
 const ATTACK = 0.55; // how much of a rise an envelope takes each reading
 const RELEASE = 0.09; // and of a fall
 const SPEED = [34, 80]; // world units a second through the tunnel, quiet to loud
+const BUILD = 1.5; // by the song's end we fly this much faster again (2.5 times the start)
 const SWAY = [0.35, 2.2]; // radians a second a ball swings across the tunnel, still to busiest
 
 /** A two-pole filter (RBJ's cookbook), low-pass or high-pass at `cut` Hz. */
@@ -92,10 +93,17 @@ export function hitsOf(values, gap) {
   return hits;
 }
 
-/** A running total of `rate(level)`, so where the tunnel has carried us is read straight at t. */
-function accumulated(levels, [slow, fast]) {
+/**
+ * A running total of `rate(level)`, the rate rising steadily by `build` over the song, so where the
+ * tunnel has carried us is read straight at t.
+ */
+function accumulated(levels, [slow, fast], build = 0) {
   const out = new Float32Array(levels.length + 1);
-  for (let i = 0; i < levels.length; i++) out[i + 1] = out[i] + (slow + (fast - slow) * levels[i]) / RATE;
+  const last = Math.max(1, levels.length - 1);
+  for (let i = 0; i < levels.length; i++) {
+    const pace = (slow + (fast - slow) * levels[i]) * (1 + build * (i / last));
+    out[i + 1] = out[i] + pace / RATE;
+  }
   return out;
 }
 
@@ -119,7 +127,7 @@ export function analyzeSound(buffer) {
     full: loud,
     lowHits: hitsOf(low, 0.14),
     highHits: hitsOf(high, 0.1),
-    travel: accumulated(loud, SPEED),
+    travel: accumulated(loud, SPEED, BUILD),
     lowSway: accumulated(lines.lowMotion, SWAY),
     highSway: accumulated(lines.highMotion, SWAY),
   };
