@@ -161,6 +161,29 @@ function drawWarmth(ctx, view, t) {
   }
 }
 
+const SUN = '#ffc95c';
+const SUN_CORE = '#fff1c4';
+
+/**
+ * The sun behind everything: a faint golden light that swells behind the clouds when a melody's
+ * risen notes ring (bands G–H, `heard.sun`), high above the tunnel's end, and fades as they do.
+ */
+function drawSun(ctx, view, heard) {
+  if (heard.sun <= 0.01) return;
+  const { width: w, height: h } = view.layout;
+  const p = view.project(...view.place(PORTAL, 0, 0));
+  if (!p) return;
+  const reach = Math.max(w, h);
+  const [x, y] = [p.x, p.y - h * 0.12];
+  const at = (size, color, alpha) => {
+    ctx.globalAlpha = alpha * heard.sun;
+    ctx.drawImage(glowSprite(color), x - size / 2, y - size / 2, size, size);
+  };
+  at(reach * 1.4, SUN, 0.32);
+  at(reach * 0.55, SUN, 0.3);
+  at(reach * 0.2, SUN_CORE, 0.3);
+}
+
 /** Shafts of light falling from the tunnel's end, slowly turning, stronger as the music swells. */
 function drawRays(ctx, view, storm, t, heard) {
   const { width: w, height: h } = view.layout;
@@ -325,6 +348,7 @@ export function drawTunnel(ctx, view, storm, t, heard, speed, lowHits, among = [
   drawSky(ctx, view, storm, heard, flash);
   ctx.globalCompositeOperation = 'lighter';
   drawWarmth(ctx, view, t);
+  drawSun(ctx, view, heard);
   drawRays(ctx, view, storm, t, heard);
   drawPortal(ctx, view, storm, t, heard);
   drawClouds(ctx, view, storm, t, flash, among);

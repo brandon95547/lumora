@@ -34,6 +34,11 @@ describe('analyzeSound', () => {
     expect(near(sound.highHits, 2)).toBe(true);
   });
 
+  it('shines the sun on the high note (G–H) and not on the bass', () => {
+    expect(soundAt(sound, 2.15).sun).toBeGreaterThan(0.05);
+    expect(soundAt(sound, 1.15).sun).toBe(0);
+  });
+
   it('follows the sound: loud on a hit, quiet in the silence between', () => {
     expect(soundAt(sound, 1.05).low).toBeGreaterThan(0.5);
     expect(soundAt(sound, 0.5).low).toBeLessThan(0.05);

@@ -8,6 +8,9 @@ import { HIGH, LOW, linesOf } from './lines.js';
 export const RATE = 100; // readings a second
 const ATTACK = 0.55; // how much of a rise an envelope takes each reading
 const RELEASE = 0.09; // and of a fall
+// Hz: the Wave view's bands G–H, where a melody's risen notes ring; the sun behind the clouds follows them.
+const SUN = [630, 1600];
+const SUN_FROM = 0.35; // the sun shows only once G–H is past this (0–1), on the risen notes, not every note
 const SPEED = [34, 80]; // world units a second through the tunnel, quiet to loud
 const BUILD = 1.5; // by the song's end we fly this much faster again (2.5 times the start)
 const SWAY = [0.35, 2.2]; // radians a second a ball swings across the tunnel, still to busiest
@@ -51,12 +54,12 @@ function normalized(values) {
   return values.map((v) => Math.min(1.25, v / top));
 }
 
-/** Rises fast and falls slowly, as a light that follows the sound. */
-function envelope(values) {
+/** Rises fast and falls slowly (by default), as a light that follows the sound. */
+function envelope(values, rise = ATTACK, fall = RELEASE) {
   const out = new Float32Array(values.length);
   let level = 0;
   for (let i = 0; i < values.length; i++) {
-    level += (values[i] - level) * (values[i] > level ? ATTACK : RELEASE);
+    level += (values[i] - level) * (values[i] > level ? rise : fall);
     out[i] = Math.min(1, level);
   }
   return out;
@@ -119,6 +122,9 @@ export function analyzeSound(buffer) {
   const band = ([from, to]) => edge(edge(mono, from, true), to, false);
   const low = normalized(levels(band(LOW), step, count));
   const high = normalized(levels(band(HIGH), step, count));
+  // The sun swells slowly (about half a second) and fades slower still, as light through cloud.
+  const ringing = normalized(levels(band(SUN), step, count)).map((v) => Math.max(0, (v - SUN_FROM) / (1 - SUN_FROM)));
+  const sun = envelope(ringing, 0.02, 0.008);
   const full = normalized(levels(mono, step, count));
   const loud = envelope(full);
   const lines = linesOf(mono, rate, count, RATE);
@@ -127,6 +133,7 @@ export function analyzeSound(buffer) {
     low: envelope(low),
     high: envelope(high),
     full: loud,
+    sun,
     lowHits: hitsOf(low, 0.14),
     highHits: hitsOf(high, 0.1),
     travel: accumulated(loud, SPEED, BUILD),
@@ -152,8 +159,9 @@ function at(values, t) {
 }
 
 /**
- * Everything heard at t: `low`, `high` and `full` 0–1; how far we have `travel`led; and each
- * register's line, its `pitch` and `motion` 0–1 and how far its ball has swung (`sway`).
+ * Everything heard at t: `low`, `high` and `full` 0–1; `sun`, how much G–H's risen notes ring
+ * (0–1); how far we have `travel`led; and each register's line, its `pitch` and `motion` 0–1 and how
+ * far its ball has swung (`sway`).
  */
 export function soundAt(sound, t) {
   if (!sound || t < 0) {
@@ -162,6 +170,7 @@ export function soundAt(sound, t) {
     const sway = SWAY[0] * t;
     return {
       low: 0,
+      sun: 0,
       high: 0,
       full: 0,
       travel: SPEED[0] * t,
@@ -175,6 +184,7 @@ export function soundAt(sound, t) {
   }
   return {
     low: at(sound.low, t),
+    sun: at(sound.sun, t),
     high: at(sound.high, t),
     full: at(sound.full, t),
     travel: at(sound.travel, t),

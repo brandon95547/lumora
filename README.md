@@ -114,7 +114,9 @@ close (Distance goes up to 4×). In 2D the camera looks straight down, the galax
 song or a score. In **Through the Storm** a dark ball and a light ball fly down a tunnel of dark,
 towering storm clouds toward a blaze of light at its end, the way into another dimension, with rays
 of that light falling through the gaps, mist streaking past, and a faint warm glow (amber, rose,
-gold) slowly fading in and out behind the clouds. The sound is read 100 times a second (`doomsday/sound.js`, `lines.js`). Each ball traces
+gold) slowly fading in and out behind the clouds. When a melody's risen notes ring (the Wave view's bands G–H, 630 Hz–1.6 kHz), a faint golden
+light swells behind the clouds, high above the tunnel's end, as if the sun were shining behind
+everything, and fades as they do. The sound is read 100 times a second (`doomsday/sound.js`, `lines.js`). Each ball traces
 the line its register's moving sound draws: the dark ball the low register (80–400 Hz, bands C–E: bass line,
 cellos), the light ball the high (400 Hz–1.6 kHz, bands F–H: violins, voices, the melody). In each register the pitches
 that just got louder (new notes, a bow's swell, vibrato) count most, so a ball follows what is
