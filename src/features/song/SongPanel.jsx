@@ -1,5 +1,5 @@
-// Where a song comes in: one drop zone for MIDI files and MusicXML scores, what was found in it,
-// and the instrument that plays it.
+// Where a song comes in: one drop zone for MIDI files, MusicXML scores and recordings, what was found
+// in it, and the instrument that plays its notes.
 import { useState } from 'react';
 import { Choice } from '../../shared/ui/Choice.jsx';
 import { Icon } from '../../shared/ui/Icon.jsx';
@@ -27,7 +27,7 @@ function summaryOf(song, instrument) {
   if (song.status === 'error') return song.error;
   if (song.status === 'reading' || song.status === 'loading') return 'Reading the file…';
   if (song.status === 'voicing') return voicingLine(song, instrument);
-  return `${song.title || 'Untitled'} · ${instrument.label}`;
+  return `${song.title || 'Untitled'} · ${song.notesFrom === 'audio' ? 'Recording' : instrument.label}`;
 }
 
 /** What the sound is doing while it is made, for the header and the progress bar alike. */
@@ -69,6 +69,7 @@ export function SongPanel({ song, scene, onFiles, instrumentId, onInstrument }) 
   const instrument = instrumentById(instrumentId);
   const [over, setOver] = useState(false);
   const busy = song.status === 'reading' || song.status === 'voicing';
+  const recording = song.notesFrom === 'audio';
 
   return (
     <Panel title="Song" open summary={summaryOf(song, instrument)}>
@@ -88,12 +89,13 @@ export function SongPanel({ song, scene, onFiles, instrumentId, onInstrument }) 
         <Icon name="upload" className="size-6 text-accent" />
         <span className="font-semibold">Drop a song here, or choose a file</span>
         <span className="text-caption text-faint">
-          A MIDI file, or a MusicXML score exported from MuseScore or any notation app.
+          A MIDI file, a MusicXML score exported from MuseScore or any notation app, or a recording (MP3, WAV, M4A) for
+          the styles drawn from the sound.
         </span>
         <input
           type="file"
           multiple
-          accept=".mid,.midi,.kar,.musicxml,.mxl,.xml"
+          accept=".mid,.midi,.kar,.musicxml,.mxl,.xml,.mp3,.wav,.m4a,.aac,.ogg,.oga,.flac,.webm,.aif,.aiff,audio/*"
           className="sr-only"
           disabled={busy}
           onChange={(e) => {
@@ -103,25 +105,42 @@ export function SongPanel({ song, scene, onFiles, instrumentId, onInstrument }) 
         />
       </label>
 
-      <div className="flex flex-col gap-1.5">
-        <Choice label="Instrument" variant="menu" options={INSTRUMENTS} value={instrumentId} onChange={onInstrument} />
-        <p className="text-caption text-faint">{instrument.credit}</p>
-      </div>
+      {!recording && (
+        <div className="flex flex-col gap-1.5">
+          <Choice
+            label="Instrument"
+            variant="menu"
+            options={INSTRUMENTS}
+            value={instrumentId}
+            onChange={onInstrument}
+          />
+          <p className="text-caption text-faint">{instrument.credit}</p>
+        </div>
+      )}
 
       <Status song={song} instrument={instrument} />
 
       {song.status === 'ready' && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-faint">Notes</dt>
-          <dd>
-            {scene.items.length} · {SOURCE[song.notesFrom]}
-          </dd>
-          <dt className="text-faint">Hands</dt>
-          <dd>{handsFrom(song.notes)}</dd>
-          <dt className="text-faint">Key</dt>
-          <dd>
-            {KEY_NAMES[scene.key.tonic]} {scene.key.mode}
-          </dd>
+          {recording ? (
+            <>
+              <dt className="text-faint">Sound</dt>
+              <dd>The recording, as it is (no notes)</dd>
+            </>
+          ) : (
+            <>
+              <dt className="text-faint">Notes</dt>
+              <dd>
+                {scene.items.length} · {SOURCE[song.notesFrom]}
+              </dd>
+              <dt className="text-faint">Hands</dt>
+              <dd>{handsFrom(song.notes)}</dd>
+              <dt className="text-faint">Key</dt>
+              <dd>
+                {KEY_NAMES[scene.key.tonic]} {scene.key.mode}
+              </dd>
+            </>
+          )}
           <dt className="text-faint">Length</dt>
           <dd>{clock(scene.duration)}</dd>
           {song.loudness && Number.isFinite(song.loudness.lufs) && (

@@ -1,7 +1,7 @@
 # Lumora
 
 Drop in a piano song (a MIDI file or a MusicXML score) and watch it light up a musical staff: every note glows on its line or space
-as it plays. Pick an animation style and a color scheme, then make an MP4 in 9:16 (TikTok, Reels,
+as it plays. Or drop in a recording (MP3, WAV, M4A…) and watch its sound drive the Doomsday style. Pick an animation style and a color scheme, then make an MP4 in 9:16 (TikTok, Reels,
 Shorts) or 16:9 (YouTube).
 
 Everything happens in your browser. Nothing is uploaded.
@@ -19,8 +19,12 @@ Then open <http://localhost:5180>. A short demo is loaded so you can try every s
 
 1. **Song.** Drop a MIDI file (`.mid`, `.midi`, `.kar`) or a MusicXML score (`.musicxml`, `.mxl`,
    `.xml`). Every notation app exports MusicXML: in MuseScore it is File → Export → MusicXML. The
-   song plays with a built-in piano voice, so the lights and the sound always match. Recordings
-   (MP3, WAV…) aren't read.
+   song plays with a built-in piano voice, so the lights and the sound always match.
+
+   A **recording** (`.mp3`, `.wav`, `.m4a`, `.aac`, `.ogg`, `.flac`, `.aiff`…) plays as it is. Its
+   notes aren't read (ADR 7), so it plays in the styles drawn from the sound, Doomsday; the others
+   show but can't be picked until a MIDI file or score is dropped, and then the style you had comes
+   back. A MIDI file or score dropped beside a recording is taken over it.
 
    A score's piano staves say which hand plays each note: the upper staff the right hand, the lower
    the left. A score with a piano and other parts (a vocal line) is read for the piano alone.
@@ -29,7 +33,7 @@ Then open <http://localhost:5180>. A short demo is loaded so you can try every s
    exactly two tracks, the higher one the right hand. The Song panel says where the hands came
    from.
 
-   **Instrument** picks what plays it: Grand Piano, Upright Piano, Rhodes Electric Piano (recordings
+   **Instrument** (for notes, not a recording) picks what plays it: Grand Piano, Upright Piano, Rhodes Electric Piano (recordings
    of real instruments, fetched the first time a song needs them) or the Soft Synth (made in the
    browser).
 
@@ -38,7 +42,8 @@ Then open <http://localhost:5180>. A short demo is loaded so you can try every s
    look-ahead limiter keeping peaks under **−1 dBTP**. The Song panel shows the result, and the
    video carries it.
 
-2. **Style.** Choose **Staff** (Marble Walk), **Piano** (Falling Notes) or **Galaxy** (Shooting Stars). Then
+2. **Style.** Choose **Staff** (Marble Walk), **Piano** (Falling Notes), **Galaxy** (Shooting Stars) or
+   **Doomsday** (Through the Storm). Then
    **2D** or **3D**: in 3D, pick a camera angle and fine-tune it with Turn, Tilt and Distance; a
    gentle drift keeps the camera alive. **Save this angle** keeps the camera as it is under a name,
    in this browser, beside the ready-made angles.
@@ -92,6 +97,17 @@ the angle. In 3D the angles are Player, Side, Keys (close on the keys) and Wide.
 being played** moves the camera along the keyboard to where the music is, so you can stay zoomed in
 close (Distance goes up to 4×). In 2D the camera looks straight down, the galaxy at the top.
 
+**Doomsday:** drawn from the sound itself, not the notes, so it plays a recording as well as a MIDI
+song or a score. In **Through the Storm** a dark ball and a light ball fly down a tunnel of dark,
+towering storm clouds toward a blaze of light at its end, the way into another dimension, with rays
+of that light falling through the gaps and mist streaking past. The sound is read 100 times a
+second (`doomsday/sound.js`): its **low end** (under 160 Hz: bass and drums) moves the dark ball and
+its **high end** (over 2.8 kHz: cymbals, treble) the light one, each swelling and pushing out as its
+end gets louder. The two circle each other faster, and the tunnel rushes by faster, the louder the
+whole sound is. Each hit in an end throws off a smaller ball of its kind that spirals away into the
+light, and each bass hit sets off lightning in the clouds. In 3D the angles are Straight, Banked,
+Close and Wide; in 2D the camera looks straight down the tunnel.
+
 **Which hand plays a note** comes from the file when it says (a score's staff, a MIDI track).
 Otherwise it is worked out from the music (`src/shared/hands.js`), not from a fixed line at middle
 C: each hand's position is followed through the song, and every chord is divided between the hands
@@ -111,23 +127,24 @@ and say why in the commit.
 
 ## How it is put together
 
-| Path                            | What it is                                                              |
-| ------------------------------- | ----------------------------------------------------------------------- |
-| `src/App.jsx`                   | The one screen: preview, and the Song, Look and Video panels.           |
-| `src/features/song/`            | Reading MIDI and MusicXML (each loaded when first used), demo, synth.   |
-| `src/features/look/`            | The Style, Colors and Title sections, and saved camera angles.          |
-| `src/features/player/`          | The live preview and its transport.                                     |
-| `src/features/export/`          | Rendering and encoding the MP4 (loaded when first used).                |
-| `src/shared/scene/`             | What every scene shares: views and the camera, palettes, `renderFrame`. |
-| `src/shared/scene/kinds.js`     | The styles (Staff, Piano, Galaxy) and their animations.                 |
-| `src/shared/scene/staff/`       | The staff: pitch math, layout, glyphs, the marble floor, Marble Walk.   |
-| `src/shared/scene/piano/`       | The piano: keyboard geometry, the keys, Falling Notes.                  |
-| `src/shared/scene/galaxy/`      | Space, and the stars that shoot onto the keys (the piano's keys).       |
-| `src/shared/ui/`                | Buttons, choices, panels, icons.                                        |
-| `scripts/build-instruments.mjs` | Builds `public/instruments/<id>/` from a sample library (macOS).        |
-| `scripts/build-glyphs.mjs`      | Writes `src/shared/scene/staff/glyphs.js` from the Bravura font.        |
-| `scripts/check-budgets.mjs`     | Size budgets, checked in CI against `budgets.json`.                     |
-| `docs/adr/`                     | Decisions and why.                                                      |
+| Path                            | What it is                                                               |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `src/App.jsx`                   | The one screen: preview, and the Song, Look and Video panels.            |
+| `src/features/song/`            | Reading MIDI, MusicXML (each loaded when first used), recordings, synth. |
+| `src/features/look/`            | The Style, Colors and Title sections, and saved camera angles.           |
+| `src/features/player/`          | The live preview and its transport.                                      |
+| `src/features/export/`          | Rendering and encoding the MP4 (loaded when first used).                 |
+| `src/shared/scene/`             | What every scene shares: views and the camera, palettes, `renderFrame`.  |
+| `src/shared/scene/kinds.js`     | The styles (Staff, Piano, Galaxy, Doomsday) and their animations.        |
+| `src/shared/scene/staff/`       | The staff: pitch math, layout, glyphs, the marble floor, Marble Walk.    |
+| `src/shared/scene/piano/`       | The piano: keyboard geometry, the keys, Falling Notes.                   |
+| `src/shared/scene/galaxy/`      | Space, and the stars that shoot onto the keys (the piano's keys).        |
+| `src/shared/scene/doomsday/`    | Reading the sound, the storm's tunnel, and the dark and light balls.     |
+| `src/shared/ui/`                | Buttons, choices, panels, icons.                                         |
+| `scripts/build-instruments.mjs` | Builds `public/instruments/<id>/` from a sample library (macOS).         |
+| `scripts/build-glyphs.mjs`      | Writes `src/shared/scene/staff/glyphs.js` from the Bravura font.         |
+| `scripts/check-budgets.mjs`     | Size budgets, checked in CI against `budgets.json`.                      |
+| `docs/adr/`                     | Decisions and why.                                                       |
 
 Features import only `src/shared/`, never each other; ESLint enforces it.
 
@@ -143,7 +160,8 @@ work in 2D and 3D because every helper projects through the view. Keep it a pure
 
 **A new style** is a folder beside `staff/` and `piano/` whose `index.js` gives its animations,
 camera angles and `render`, added to `kinds.js`. A style whose 2D view can come closer gives a
-`flatZoomRange`, and its `render` takes the zoom after the camera.
+`flatZoomRange`, and its `render` takes `{ flatZoom }` after the camera. A style drawn from the sound
+rather than the notes says `fromSound`, and reads it with `soundOf(scene.audio)`.
 
 **A new color scheme** is one entry in `src/shared/scene/palettes.js`.
 

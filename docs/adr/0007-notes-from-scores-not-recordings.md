@@ -4,6 +4,9 @@ Date: 2026-11-27
 
 Replaces the **Notes** part of [ADR 1](0001-browser-only-pipeline.md). The rest of ADR 1 stands.
 
+[ADR 21](0021-recordings-and-doomsday.md) lets recordings in again, as sound only, for styles drawn
+from the sound. Their notes are still not read.
+
 ## Context
 
 Lumora found the notes in a recording with Basic Pitch. A recording can't say which hand plays a

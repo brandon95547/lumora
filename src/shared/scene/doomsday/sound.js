@@ -1,0 +1,156 @@
+// What Doomsday hears: the song's sound read 100 times a second into how loud its low end (the
+// bass and drums, which move the dark ball), its high end (the treble, cymbals and melody's edge,
+// which move the light ball) and the whole of it are, and the moments each end is struck. Worked out
+// once per sound, from the samples themselves, so it follows a recording as closely as a MIDI song's
+// own sound; reading it is a pure function of t.
+
+export const RATE = 100; // readings a second
+const LOW_CUT = 160; // Hz: under this is the low end
+const HIGH_CUT = 2800; // Hz: over this is the high end
+const ATTACK = 0.55; // how much of a rise an envelope takes each reading
+const RELEASE = 0.09; // and of a fall
+const SPEED = [34, 80]; // world units a second through the tunnel, quiet to loud
+const SPIN = [0.45, 2.4]; // radians a second the two balls circle each other, quiet to loud
+
+/** A two-pole filter (RBJ's cookbook), low-pass or high-pass at `cut` Hz. */
+function filter(input, rate, cut, high) {
+  const w = (2 * Math.PI * cut) / rate;
+  const alpha = Math.sin(w) / (2 * Math.SQRT1_2);
+  const cos = Math.cos(w);
+  const a0 = 1 + alpha;
+  const b1 = (high ? -(1 + cos) : 1 - cos) / a0;
+  const b0 = (high ? (1 + cos) / 2 : (1 - cos) / 2) / a0;
+  const [a1, a2] = [(-2 * cos) / a0, (1 - alpha) / a0];
+  const out = new Float32Array(input.length);
+  let [x1, x2, y1, y2] = [0, 0, 0, 0];
+  for (let i = 0; i < input.length; i++) {
+    const x = input[i];
+    const y = b0 * x + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
+    [x2, x1, y2, y1] = [x1, x, y1, y];
+    out[i] = y;
+  }
+  return out;
+}
+
+/** The loudness (RMS) of each reading's stretch of samples. */
+function levels(samples, step, count) {
+  const out = new Float32Array(count);
+  for (let k = 0; k < count; k++) {
+    let sum = 0;
+    const end = Math.min(samples.length, (k + 1) * step);
+    for (let i = k * step; i < end; i++) sum += samples[i] * samples[i];
+    out[k] = Math.sqrt(sum / step);
+  }
+  return out;
+}
+
+/** Scaled so the song's loud moments (its 97th percentile) read as 1, whatever the mix's level. */
+function normalized(values) {
+  const sorted = [...values].filter((v) => v > 1e-5).sort((a, b) => a - b);
+  const top = sorted[Math.floor(sorted.length * 0.97)] || 1;
+  return values.map((v) => Math.min(1.25, v / top));
+}
+
+/** Rises fast and falls slowly, as a light that follows the sound. */
+function envelope(values) {
+  const out = new Float32Array(values.length);
+  let level = 0;
+  for (let i = 0; i < values.length; i++) {
+    level += (values[i] - level) * (values[i] > level ? ATTACK : RELEASE);
+    out[i] = Math.min(1, level);
+  }
+  return out;
+}
+
+/**
+ * The moments a band is struck: where its loudness jumps above what came just before (in log terms,
+ * so a soft hit in a quiet passage counts), well over the jumps around it, at least `gap` apart.
+ */
+export function hitsOf(values, gap) {
+  const jump = new Float32Array(values.length);
+  for (let i = 0; i < values.length; i++) {
+    // Silence before the song starts, so a hit on its first beat counts.
+    const before = ((values[i - 1] ?? 0) + (values[i - 2] ?? 0) + (values[i - 3] ?? 0) + (values[i - 4] ?? 0)) / 4;
+    jump[i] = Math.max(0, Math.log1p(30 * values[i]) - Math.log1p(30 * before));
+  }
+  const hits = [];
+  const around = 50;
+  let sum = 0;
+  for (let i = 0; i < Math.min(values.length, around); i++) sum += jump[i];
+  for (let i = 0; i < values.length; i++) {
+    if (i + around < values.length) sum += jump[i + around];
+    if (i - around - 1 >= 0) sum -= jump[i - around - 1];
+    const mean = sum / (Math.min(values.length, i + around + 1) - Math.max(0, i - around));
+    const peak = jump[i] >= Math.max(...jump.slice(Math.max(0, i - 4), i + 5));
+    const time = i / RATE;
+    if (!peak || jump[i] < 0.25 + 1.5 * mean) continue;
+    if (hits.length && time - hits[hits.length - 1].time < gap) continue;
+    hits.push({ time, strength: Math.min(1, jump[i] / 1.2) });
+  }
+  return hits;
+}
+
+/** A running total of `rate(level)`, so where the tunnel has carried us is read straight at t. */
+function accumulated(levels, [slow, fast]) {
+  const out = new Float32Array(levels.length + 1);
+  for (let i = 0; i < levels.length; i++) out[i + 1] = out[i] + (slow + (fast - slow) * levels[i]) / RATE;
+  return out;
+}
+
+/** Reads a sound: an AudioBuffer, or anything with its numberOfChannels, sampleRate and getChannelData. */
+export function analyzeSound(buffer) {
+  const rate = buffer.sampleRate;
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
+  const mono = new Float32Array(channels[0].length);
+  for (const c of channels) for (let i = 0; i < mono.length; i++) mono[i] += c[i] / channels.length;
+  const step = Math.round(rate / RATE);
+  const count = Math.ceil(mono.length / step);
+  const low = normalized(levels(filter(mono, rate, LOW_CUT, false), step, count));
+  const high = normalized(levels(filter(mono, rate, HIGH_CUT, true), step, count));
+  const full = normalized(levels(mono, step, count));
+  const loud = envelope(full);
+  return {
+    low: envelope(low),
+    high: envelope(high),
+    full: loud,
+    lowHits: hitsOf(low, 0.14),
+    highHits: hitsOf(high, 0.1),
+    travel: accumulated(loud, SPEED),
+    spin: accumulated(loud, SPIN),
+  };
+}
+
+const sounds = new WeakMap();
+
+/** The sound's reading, worked out the first time it is asked for. */
+export function soundOf(buffer) {
+  if (!sounds.has(buffer)) sounds.set(buffer, analyzeSound(buffer));
+  return sounds.get(buffer);
+}
+
+/** A reading at t, between the two nearest. */
+function at(values, t) {
+  const x = Math.max(0, Math.min(values.length - 1, t * RATE));
+  const i = Math.floor(x);
+  const next = values[Math.min(values.length - 1, i + 1)];
+  return values[i] + (next - values[i]) * (x - i);
+}
+
+/** Everything heard at t: `low`, `high` and `full` 0–1, how far we have `travel`led and the balls' `spin`. */
+export function soundAt(sound, t) {
+  if (!sound || t < 0) {
+    // Before the song (or while there is no sound yet), carried on at the quiet speed, so nothing
+    // jumps as it starts.
+    return { low: 0, high: 0, full: 0, travel: SPEED[0] * t, spin: SPIN[0] * t };
+  }
+  return {
+    low: at(sound.low, t),
+    high: at(sound.high, t),
+    full: at(sound.full, t),
+    travel: at(sound.travel, t),
+    spin: at(sound.spin, t),
+  };
+}
+
+/** The hits between two times (none when there is no sound). */
+export const hitsBetween = (hits, from, to) => (hits ?? []).filter((h) => h.time >= from && h.time <= to);

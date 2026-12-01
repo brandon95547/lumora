@@ -1,4 +1,5 @@
-// A song's notes placed on the grand staff for one format: computed once, then read every frame.
+// A song's notes placed on the grand staff for one format, and its sound (`audio`, for the styles
+// drawn from it): computed once, then read every frame.
 import { assignHands } from '../hands.js';
 import { firstStartingAt } from '../notes.js';
 import { layoutFor, staffY } from './staff/layout.js';
@@ -25,7 +26,7 @@ function offsetSeconds(items, radius) {
   }
 }
 
-export function prepareScene(notes, format, duration) {
+export function prepareScene(notes, format, duration, audio = null) {
   const layout = layoutFor(format);
   const key = estimateKey(notes);
   const hands = assignHands(notes); // once per song: every style reads `hand` from here
@@ -44,7 +45,7 @@ export function prepareScene(notes, format, duration) {
   offsetSeconds(items, layout.radius);
   const longest = items.reduce((m, n) => Math.max(m, n.end - n.start), 0);
   const last = items.reduce((m, n) => Math.max(m, n.end), 0);
-  return { layout, key, items, longest, duration: Math.max(duration ?? 0, last) };
+  return { layout, key, items, longest, duration: Math.max(duration ?? 0, last), audio };
 }
 
 /** Notes that may be visible between two times: started before `to`, still sounding (or fading) after `from`. */

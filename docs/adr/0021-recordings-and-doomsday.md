@@ -1,0 +1,42 @@
+# 21. Recordings come back, for a style drawn from the sound
+
+Date: 2026-12-01
+
+Changes [ADR 7](0007-notes-from-scores-not-recordings.md) in one part: a recording can be dropped
+again. Its notes are still not read.
+
+## Context
+
+The person wanted to bring in an audio file, and a new style, Doomsday: a dark ball and a light ball
+that move with the sound as closely as possible, flying through a tunnel toward another dimension.
+At first the tunnel ran through a galaxy; it was then changed to dark, majestic storm clouds.
+ADR 7 stopped reading recordings because finding their notes (Basic Pitch) was unreliable. Doomsday
+doesn't need notes: it follows the sound itself.
+
+## Decision
+
+- **A recording is read as sound only** (`src/features/song/recording.js`): decoded by the browser
+  at 48 kHz, mastered to −14 LUFS like every song, with no notes (`notesFrom: 'audio'`). No
+  transcription comes back, and no library is added.
+- **Styles say what they need.** A style drawn from the sound says `fromSound` (Doomsday); the
+  others need notes. With a recording, the others show but are disabled (the shared `Choice` gained
+  a `disabled` option), and the look shown is Doomsday's. The style picked for notes is kept and
+  comes back with the next MIDI file or score: the swap is derived in `App.jsx`, not stored.
+- **The scene carries the sound** (`scene.audio`). Doomsday reads it once into levels 100 times a
+  second (`doomsday/sound.js`): the low end under 160 Hz and the high end over 2.8 kHz (two-pole
+  filters), each normalized to the song's own loud moments, smoothed to rise fast and fall slowly;
+  the hits in each end (jumps in log loudness well above the jumps around them); and running totals
+  of speed and spin, so the distance flown is read straight at t. Every frame stays a pure function
+  of t, so preview and export agree.
+- **Doomsday works with every song.** A MIDI song or score is heard through its own rendered sound.
+- **Through the Storm** (`doomsday/tunnel.js`, `balls.js`): our own simple camera inside a gently
+  winding tunnel (it bends less than its width within sight, so clouds never close across it). The
+  walls are cloud puffs, pre-drawn once per shade, lit more toward the light at the end and thinning
+  into its haze; bass hits set off lightning; mist streaks past at the speed of the sound.
+
+## Consequences
+
+- The Instrument menu, and the notes, hands and key, aren't shown for a recording.
+- Reading a four-minute song's sound takes well under a second, once, the first time Doomsday
+  draws it.
+- The first screen grew about 4 KB (gzipped), within the 10 KB alarm.

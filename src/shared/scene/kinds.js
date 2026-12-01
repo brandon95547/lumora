@@ -1,10 +1,11 @@
-// The kinds of scene (Staff, Piano, Galaxy) and their animations. Every animation knows its kind, which
+// The kinds of scene (Staff, Piano, Galaxy, Doomsday) and their animations. Every animation knows its kind, which
 // draws its stage; the Look panel picks a kind, then one of its animations.
+import { doomsdayKind } from './doomsday/index.js';
 import { galaxyKind } from './galaxy/index.js';
 import { pianoKind } from './piano/index.js';
 import { staffKind } from './staff/index.js';
 
-export const KINDS = [staffKind, pianoKind, galaxyKind].map((source) => {
+export const KINDS = [staffKind, pianoKind, galaxyKind, doomsdayKind].map((source) => {
   const kind = { ...source };
   kind.animations = source.animations.map((animation) => ({ ...animation, kind }));
   return kind;
@@ -15,6 +16,9 @@ export const ANIMATIONS = KINDS.flatMap((kind) => kind.animations);
 export const animationById = (id) => ANIMATIONS.find((a) => a.id === id) ?? ANIMATIONS[0];
 
 export const kindById = (id) => KINDS.find((k) => k.id === id) ?? KINDS[0];
+
+/** The first kind drawn from the sound (`fromSound`), the one a recording, which has no notes, plays in. */
+export const SOUND_KIND = KINDS.find((k) => k.fromSound);
 
 /**
  * The camera choices for an animation: its own (Marble Walk's floor angles) or its kind's. A rig has

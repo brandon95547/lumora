@@ -30,7 +30,7 @@ function Swatch({ palette }) {
   );
 }
 
-export function LookPanel({ look, onChange }) {
+export function LookPanel({ look, onChange, hasNotes = true }) {
   const set = (key) => (value) => onChange({ ...look, [key]: value });
   const current = animationById(look.animationId);
   const { kind } = current;
@@ -47,10 +47,16 @@ export function LookPanel({ look, onChange }) {
       <Panel title="Style" summary={`${kind.name} · ${current.name} · ${look.view.toUpperCase()}`}>
         <Choice
           label="Style"
-          options={KINDS.map((k) => ({ id: k.id, label: k.name }))}
+          options={KINDS.map((k) => ({ id: k.id, label: k.name, disabled: !hasNotes && !k.fromSound }))}
           value={kind.id}
           onChange={setKind}
         />
+        {!hasNotes && (
+          <p className="text-caption text-faint">
+            A recording has no notes, so it plays in the styles drawn from its sound. The others need a MIDI file or a
+            score.
+          </p>
+        )}
         <div className="flex flex-col gap-1.5">
           <Choice
             label="Animation"

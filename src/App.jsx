@@ -10,7 +10,7 @@ import { paletteById } from './shared/scene/palettes.js';
 import { renderFrame } from './shared/scene/render.js';
 import { prepareScene } from './shared/scene/scene.js';
 import { CLEAN_FONT, loadTitleFont, titleFontById, titleSizeById } from './shared/scene/titles.js';
-import { animationById, defaultCamera, KINDS } from './shared/scene/kinds.js';
+import { animationById, defaultCamera, KINDS, SOUND_KIND } from './shared/scene/kinds.js';
 
 const START_LOOK = {
   animationId: KINDS[0].animations[0].id,
@@ -27,7 +27,17 @@ const START_LOOK = {
 
 export function App() {
   const { song, loadFiles, instrumentId, setInstrument } = useSong();
-  const [look, setLook] = useState(START_LOOK);
+  const [chosenLook, setLook] = useState(START_LOOK);
+  // A recording has no notes, so it plays in a style drawn from the sound; the style chosen for
+  // notes comes back with the next MIDI file or score.
+  const hasNotes = song.notesFrom !== 'audio';
+  const look = useMemo(
+    () =>
+      hasNotes || animationById(chosenLook.animationId).kind.fromSound
+        ? chosenLook
+        : { ...chosenLook, animationId: SOUND_KIND.animations[0].id, camera: defaultCamera(SOUND_KIND) },
+    [chosenLook, hasNotes],
+  );
 
   // The title's face is drawn once its file has arrived; the clean face stands in until then, so
   // the preview and the video never draw a face the canvas doesn't have.
@@ -45,7 +55,10 @@ export function App() {
   const titleFont = loadedFont.id === look.titleFontId ? loadedFont : CLEAN_FONT;
 
   const format = formatById(look.formatId);
-  const scene = useMemo(() => prepareScene(song.notes, format, song.audio?.duration), [song.notes, song.audio, format]);
+  const scene = useMemo(
+    () => prepareScene(song.notes, format, song.audio?.duration, song.audio),
+    [song.notes, song.audio, format],
+  );
   const frameLook = useMemo(
     () => ({
       animation: animationById(look.animationId),
@@ -60,14 +73,14 @@ export function App() {
     [look, titleFont],
   );
   const draw = useCallback((ctx, t) => renderFrame(ctx, scene, { ...frameLook, t }), [scene, frameLook]);
-  const ready = song.status === 'ready' && song.audio && scene.items.length > 0;
+  const ready = song.status === 'ready' && song.audio && (scene.items.length > 0 || !hasNotes);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:items-start lg:gap-8 lg:py-10">
       <main className="flex min-w-0 flex-1 flex-col gap-4 lg:sticky lg:top-10">
         <header>
           <h1 className="text-2xl font-bold tracking-tight">Lumora</h1>
-          <p className="text-muted">Watch a piano song light up the staff, and make it a video.</p>
+          <p className="text-muted">Watch a piano song or a recording come to light, and make it a video.</p>
         </header>
         <Player audio={song.audio} scene={scene} draw={draw} />
       </main>
@@ -79,7 +92,7 @@ export function App() {
           instrumentId={instrumentId}
           onInstrument={setInstrument}
         />
-        <LookPanel look={look} onChange={setLook} />
+        <LookPanel look={look} onChange={setLook} hasNotes={hasNotes} />
         <ExportPanel
           scene={scene}
           audio={song.audio}
