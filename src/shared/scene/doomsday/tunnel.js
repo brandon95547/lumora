@@ -1,6 +1,7 @@
 // Doomsday's passage through a storm: we fly down a winding tunnel walled by dark, towering clouds,
 // open to a bright sky overhead, toward a blaze of light at its far end, the way into another
-// dimension; rays of that light fall through the gaps. How fast we fly is how loud the sound is
+// dimension; rays of that light fall through the gaps, and a faint warm glow comes and goes behind
+// the clouds. How fast we fly is how loud the sound is
 // (sound.js); every bass hit sets off lightning in the clouds. Everything is placed by the tunnel's
 // own distance and the sound's hits, so a frame depends only on t.
 import { aim } from '../view.js';
@@ -136,6 +137,28 @@ function drawSky(ctx, view, storm, heard, flash) {
   g.addColorStop(1, mixColors(storm.dark, '#000000', 0.75));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
+}
+
+const WARMS = ['#ffb066', '#ff8a5c', '#ffcf8a']; // amber, rose and gold
+
+/**
+ * A faint warm light behind the clouds, as of a sunset beyond the storm: a few broad glows around the
+ * tunnel's end, each slowly fading in and out on its own long breath.
+ */
+function drawWarmth(ctx, view, t) {
+  const { width: w, height: h } = view.layout;
+  const p = view.project(...view.place(PORTAL, 0, 0));
+  if (!p) return;
+  const reach = Math.max(w, h);
+  for (let k = 0; k < WARMS.length; k++) {
+    const breath = 0.5 - 0.5 * Math.cos((t * 2 * Math.PI) / (14 + 5 * k) + k * 2.1); // 0–1, 14 to 24 s a breath
+    const angle = k * 2.1 + t * 0.02;
+    const x = p.x + Math.cos(angle) * reach * 0.22;
+    const y = p.y + Math.sin(angle) * reach * 0.16;
+    const size = reach * (0.9 + 0.2 * k);
+    ctx.globalAlpha = 0.03 + 0.15 * breath;
+    ctx.drawImage(glowSprite(WARMS[k]), x - size / 2, y - size / 2, size, size);
+  }
 }
 
 /** Shafts of light falling from the tunnel's end, slowly turning, stronger as the music swells. */
@@ -289,6 +312,7 @@ export function drawTunnel(ctx, view, storm, t, heard, speed, lowHits) {
   const flash = flashAt(lowHits, t);
   drawSky(ctx, view, storm, heard, flash);
   ctx.globalCompositeOperation = 'lighter';
+  drawWarmth(ctx, view, t);
   drawRays(ctx, view, storm, t, heard);
   drawPortal(ctx, view, storm, t, heard);
   drawClouds(ctx, view, storm, t, flash);

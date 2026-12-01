@@ -100,7 +100,8 @@ close (Distance goes up to 4×). In 2D the camera looks straight down, the galax
 **Doomsday:** drawn from the sound itself, not the notes, so it plays a recording as well as a MIDI
 song or a score. In **Through the Storm** a dark ball and a light ball fly down a tunnel of dark,
 towering storm clouds toward a blaze of light at its end, the way into another dimension, with rays
-of that light falling through the gaps and mist streaking past. The sound is read 100 times a
+of that light falling through the gaps, mist streaking past, and a faint warm glow (amber, rose,
+gold) slowly fading in and out behind the clouds. The sound is read 100 times a
 second (`doomsday/sound.js`): its **low end** (under 160 Hz: bass and drums) moves the dark ball and
 its **high end** (over 2.8 kHz: cymbals, treble) the light one, each swelling and pushing out as its
 end gets louder. Both shine with a heavenly light that falls on the clouds around them: the
