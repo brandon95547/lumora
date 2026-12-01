@@ -17,7 +17,7 @@ const fileName = (title, format) =>
 export function ExportPanel({ scene, audio, look, format, onFormat, name, disabled }) {
   const [fps, setFps] = useState(30);
   const [job, setJob] = useState(null); // { progress } while running
-  const [result, setResult] = useState(null); // { url, name, size }
+  const [result, setResult] = useState(null); // { url, name, size, codec, depth }
   const [error, setError] = useState('');
   const abort = useRef(null);
 
@@ -30,7 +30,7 @@ export function ExportPanel({ scene, audio, look, format, onFormat, name, disabl
     abort.current = new AbortController();
     try {
       const { exportVideo } = await import('./exportVideo.js');
-      const blob = await exportVideo({
+      const { blob, codec, depth } = await exportVideo({
         scene,
         audio,
         look,
@@ -38,7 +38,7 @@ export function ExportPanel({ scene, audio, look, format, onFormat, name, disabl
         signal: abort.current.signal,
         onProgress: (progress) => setJob({ progress }),
       });
-      setResult({ url: URL.createObjectURL(blob), name: fileName(name, format), size: blob.size });
+      setResult({ url: URL.createObjectURL(blob), name: fileName(name, format), size: blob.size, codec, depth });
     } catch (e) {
       if (e.name !== 'AbortError') {
         console.error(e);
@@ -73,7 +73,8 @@ export function ExportPanel({ scene, audio, look, format, onFormat, name, disabl
       />
       <Choice label="Smoothness" options={FRAME_RATES} value={fps} onChange={setFps} />
       <p className="text-sm text-faint">
-        MP4 · {format.width} × {format.height} · made on this computer, nothing is uploaded.
+        MP4 · {format.width} × {format.height} · in 10-bit color where this browser can make it, for smooth glows and
+        skies · made on this computer, nothing is uploaded.
       </p>
       {job ? (
         <div className="flex flex-col gap-3" role="status">
@@ -97,6 +98,16 @@ export function ExportPanel({ scene, audio, look, format, onFormat, name, disabl
           <Icon name="download" />
           Download {result.name} ({(result.size / 1e6).toFixed(1)} MB)
         </a>
+      )}
+      {result && (
+        <p className="text-caption text-faint">
+          {result.depth}-bit {result.codec}
+          {result.depth < 10
+            ? ': this browser can’t make 10-bit video, so it is 8-bit.'
+            : result.codec === 'VP9'
+              ? ': plays in browsers and on YouTube, not in QuickTime.'
+              : '.'}
+        </p>
       )}
       {error && (
         <p className="text-sm text-danger" role="alert">

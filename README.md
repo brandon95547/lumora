@@ -50,10 +50,16 @@ Then open <http://localhost:5180>. A short demo is loaded so you can try every s
 3. **Colors.** Pick a color scheme from the menu.
 4. **Title.** Type the title shown at the top of the video (none until you type one; it stays as you
    change songs), then its **Title font** (Grenze Gotisch, Fraktur, Pirata One, New Rocker or Clean)
-   and **Title size**.
+   and **Title size** (Small, Medium, Large or Huge; Huge is 156 px tall in 9:16). **Drag the title**
+   up or down on the preview to move it, or give the preview focus and use the up and down arrow
+   keys (Shift moves it further). It always stays inside the frame. **Put the title back at the top**
+   undoes the move.
 5. **Video.** Choose the shape (9:16 or 16:9) and 30 or 60 fps, and press **Make the video**. It
    renders faster than real time; then download the MP4, named after the title (or the song's file
-   when there is none).
+   when there is none). The video is made in **10-bit color** when the browser can encode it, so the
+   long, soft gradients of the glows, clouds and skies don't step into bands: HEVC first (plays on
+   Apple devices and is taken by TikTok, Reels and YouTube), then AV1, then VP9 (browsers and
+   YouTube; QuickTime can't play it). Otherwise it is 8-bit H.264. The Video panel says which it made.
 
 The options are in one accordion: opening a section closes the others, and each section's header
 sums up what is set inside it.
@@ -109,7 +115,8 @@ moving rather than what is merely loud: it rises as its line climbs and falls as
 the busier its register, the wider and faster it swings, out into the clouds of the walls and on
 ahead into them, passing behind the nearer clouds with its light glowing through. Each ball swells
 with its end of the sound (under 160 Hz for the dark, over 2.8 kHz for the light), and the tunnel
-rushes by faster the louder the whole sound is. Both shine with a heavenly light: the dark ball like the sun in an eclipse, a black sphere with a blazing corona, a burning rim and a jewel of light turning round its edge; the light ball radiant, white-hot in a golden bloom, with a halo and a star's glint. Their rays lengthen and their halos widen as their end of the sound swells. Each hit in an end throws off a smaller ball of its kind that spirals away into the
+rushes by faster the louder the whole sound is, and faster still as the song goes on (two and a half
+times as fast by its end). Both shine with a heavenly light: the dark ball like the sun in an eclipse, a black sphere with a blazing corona, a burning rim and a jewel of light turning round its edge; the light ball radiant, white-hot in a golden bloom, with a halo and a star's glint. Their rays lengthen and their halos widen as their end of the sound swells. Each hit in an end throws off a smaller ball of its kind that spirals away into the
 light, and each bass hit sets off lightning in the clouds. In 3D the angles are Straight, Banked,
 Close and Wide; in 2D the camera looks straight down the tunnel.
 
