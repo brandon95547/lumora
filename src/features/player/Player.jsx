@@ -1,17 +1,60 @@
-// The live preview: the animation drawn at the song's current time, and the transport under it.
+// The live preview: the animation drawn at the song's current time, and the transport under it. The
+// title can be dragged up or down on it (or moved with the arrow keys once the preview has focus).
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/ui/Button.jsx';
 import { clock } from '../../shared/ui/time.js';
 import { usePlayback } from './usePlayback.js';
 
 const TICK_MS = 100; // how often the time readout updates
+const STEP = 0.01; // of the frame's height, an arrow key's move of the title (Shift: five times)
 
-export function Player({ audio, scene, draw }) {
+/**
+ * Dragging the title: `band` is where it is now (its top and bottom in the frame's pixels, or null
+ * with no title), `height` the frame's; `onMove(share)` sets its top as a share of the height,
+ * kept inside the frame.
+ */
+function useTitleDrag(canvas, band, height, onMove) {
+  const grab = useRef(null); // while dragging: how far below the title's top it was taken hold of
+  const room = band ? [height * 0.02, height * 0.98 - (band.bottom - band.top)] : [0, height];
+  const moveTo = (top) => onMove(Math.max(room[0], Math.min(room[1], top)) / height);
+  const frameY = (e) => {
+    const box = canvas.current.getBoundingClientRect();
+    return ((e.clientY - box.top) / box.height) * height;
+  };
+  const over = (y) => band && y >= band.top - height * 0.01 && y <= band.bottom + height * 0.01;
+  return {
+    onPointerDown(e) {
+      const y = frameY(e);
+      if (!over(y)) return;
+      grab.current = y - band.top;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      e.currentTarget.style.cursor = 'grabbing';
+    },
+    onPointerMove(e) {
+      const y = frameY(e);
+      if (grab.current !== null) moveTo(y - grab.current);
+      else e.currentTarget.style.cursor = over(y) ? 'grab' : '';
+    },
+    onPointerUp(e) {
+      grab.current = null;
+      e.currentTarget.style.cursor = over(frameY(e)) ? 'grab' : '';
+    },
+    onKeyDown(e) {
+      if (!band || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      e.preventDefault();
+      const step = height * STEP * (e.shiftKey ? 5 : 1);
+      moveTo(band.top + (e.key === 'ArrowUp' ? -step : step));
+    },
+  };
+}
+
+export function Player({ audio, scene, draw, titleBand, onTitleMove }) {
   const canvas = useRef(null);
   const { playing, play, pause, seek, time } = usePlayback(audio);
   const [now, setNow] = useState(0);
   const { width, height } = scene.layout;
   const duration = scene.duration;
+  const drag = useTitleDrag(canvas, titleBand, height, onTitleMove);
 
   // Draw every frame while playing, and once whenever anything else changes.
   useEffect(() => {
@@ -64,9 +107,15 @@ export function Player({ audio, scene, draw }) {
     <div className="flex flex-col items-center gap-4">
       <canvas
         ref={canvas}
-        aria-label="Animation preview"
+        aria-label={
+          titleBand
+            ? 'Animation preview. Drag the title up or down, or use the up and down arrow keys here.'
+            : 'Animation preview'
+        }
         role="img"
-        className={`block rounded-2xl bg-black shadow-2xl shadow-black/60 ${portrait ? 'h-[min(72vh,52rem)] w-auto' : 'w-full'}`}
+        tabIndex={titleBand ? 0 : undefined}
+        {...drag}
+        className={`block touch-none rounded-2xl bg-black shadow-2xl shadow-black/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${portrait ? 'h-[min(72vh,52rem)] w-auto' : 'w-full'}`}
         style={{ aspectRatio: `${width} / ${height}` }}
       />
       <div className="flex w-full max-w-3xl items-center gap-3">

@@ -7,7 +7,7 @@ import { SongPanel } from './features/song/SongPanel.jsx';
 import { useSong } from './features/song/useSong.js';
 import { formatById } from './shared/scene/formats.js';
 import { paletteById } from './shared/scene/palettes.js';
-import { renderFrame } from './shared/scene/render.js';
+import { renderFrame, titleBand } from './shared/scene/render.js';
 import { prepareScene } from './shared/scene/scene.js';
 import { CLEAN_FONT, loadTitleFont, titleFontById, titleSizeById } from './shared/scene/titles.js';
 import { animationById, defaultCamera, KINDS, SOUND_KIND } from './shared/scene/kinds.js';
@@ -23,6 +23,7 @@ const START_LOOK = {
   camera: defaultCamera(KINDS[0]),
   flatZoom: 1, // how close the 2D view comes, in styles that zoom in 2D
   everyNote: false, // Marble Walk: a ball for every note, rather than one for each hand
+  titleY: null, // where the title was dragged to, its top as a share of the height; null at the top
 };
 
 export function App() {
@@ -66,6 +67,7 @@ export function App() {
       title: look.title,
       titleFont,
       titleScale: titleSizeById(look.titleSizeId).scale,
+      titleY: look.titleY,
       camera: look.view === '3d' ? look.camera : null,
       flatZoom: look.flatZoom,
       everyNote: look.everyNote,
@@ -82,7 +84,13 @@ export function App() {
           <h1 className="text-2xl font-bold tracking-tight">Lumora</h1>
           <p className="text-muted">Watch a piano song or a recording come to light, and make it a video.</p>
         </header>
-        <Player audio={song.audio} scene={scene} draw={draw} />
+        <Player
+          audio={song.audio}
+          scene={scene}
+          draw={draw}
+          titleBand={titleBand(scene.layout, frameLook)}
+          onTitleMove={(titleY) => setLook((l) => ({ ...l, titleY }))}
+        />
       </main>
       <aside className="flex w-full flex-col gap-4 lg:w-[26rem] lg:shrink-0">
         <SongPanel

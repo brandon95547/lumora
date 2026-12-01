@@ -20,7 +20,7 @@ export const TITLE_SIZES = [
   { id: 'small', label: 'Small', scale: 0.75 },
   { id: 'medium', label: 'Medium', scale: 1 },
   { id: 'large', label: 'Large', scale: 1.3 },
-  { id: 'huge', label: 'Huge', scale: 1.65 },
+  { id: 'huge', label: 'Huge', scale: 1.7 }, // 156 px in 9:16
 ];
 
 export const titleFontById = (id) => TITLE_FONTS.find((f) => f.id === id) ?? TITLE_FONTS[0];

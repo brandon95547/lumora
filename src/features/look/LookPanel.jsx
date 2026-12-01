@@ -3,6 +3,7 @@
 import { PALETTES, paletteById } from '../../shared/scene/palettes.js';
 import { titleFontById, TITLE_FONTS, titleSizeById, TITLE_SIZES } from '../../shared/scene/titles.js';
 import { animationById, defaultCamera, KINDS, rigOf } from '../../shared/scene/kinds.js';
+import { Button } from '../../shared/ui/Button.jsx';
 import { Choice } from '../../shared/ui/Choice.jsx';
 import { Panel } from '../../shared/ui/Panel.jsx';
 import { Slider } from '../../shared/ui/Slider.jsx';
@@ -141,6 +142,12 @@ export function LookPanel({ look, onChange, hasNotes = true }) {
             onChange={set('titleSizeId')}
           />
         </div>
+        <p className="text-caption text-faint">Drag the title up or down on the preview to move it.</p>
+        {look.titleY != null && look.title && (
+          <div>
+            <Button label="Put the title back at the top" onClick={() => onChange({ ...look, titleY: null })} />
+          </div>
+        )}
       </Panel>
     </>
   );
