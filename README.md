@@ -66,6 +66,14 @@ sums up what is set inside it.
 
 Space plays and pauses the preview.
 
+**Wave** (beside the timeline) covers the stage with the spectrum of what is playing now, from the
+deepest bass on the left to the highest highs on the right, on the ear's scale (every octave the
+same width). It is split into lettered bands, **A** (20–40 Hz) to **N** (16–20 kHz), grouped into
+bass (A–D), mids (E–I) and highs (J–N), with each band's range listed below; the loudest band's
+letter lights up. Two lines under the graph mark the stretches Doomsday's balls follow: the dark
+ball 55–400 Hz (B–E) and the light ball 400 Hz–6 kHz (F–K). Use the letters to say which part of
+the sound a ball should follow. Press Wave again, its × or Escape to hide it.
+
 ### Styles and animations
 
 **Staff:** the song lights up a grand staff.
@@ -144,7 +152,7 @@ and say why in the commit.
 | `src/App.jsx`                   | The one screen: preview, and the Song, Look and Video panels.            |
 | `src/features/song/`            | Reading MIDI, MusicXML (each loaded when first used), recordings, synth. |
 | `src/features/look/`            | The Style, Colors and Title sections, and saved camera angles.           |
-| `src/features/player/`          | The live preview and its transport.                                      |
+| `src/features/player/`          | The live preview, its transport, and the Wave view of the spectrum.      |
 | `src/features/export/`          | Rendering and encoding the MP4 (loaded when first used).                 |
 | `src/shared/scene/`             | What every scene shares: views and the camera, palettes, `renderFrame`.  |
 | `src/shared/scene/kinds.js`     | The styles (Staff, Piano, Galaxy, Doomsday) and their animations.        |
@@ -152,6 +160,7 @@ and say why in the commit.
 | `src/shared/scene/piano/`       | The piano: keyboard geometry, the keys, Falling Notes.                   |
 | `src/shared/scene/galaxy/`      | Space, and the stars that shoot onto the keys (the piano's keys).        |
 | `src/shared/scene/doomsday/`    | Reading the sound, the storm's tunnel, and the dark and light balls.     |
+| `src/shared/audio/`             | The FFT, and a sound's spectrum at a moment.                             |
 | `src/shared/ui/`                | Buttons, choices, panels, icons.                                         |
 | `scripts/build-instruments.mjs` | Builds `public/instruments/<id>/` from a sample library (macOS).         |
 | `scripts/build-glyphs.mjs`      | Writes `src/shared/scene/staff/glyphs.js` from the Bravura font.         |

@@ -9,7 +9,12 @@ import { gzipSync } from 'node:zlib';
 const LIMITS = { initialJs: 350, initialCss: 60, lazyChunk: 100 };
 const GROWTH = 10;
 // Must never be in the first screen's JS.
-const ON_DEMAND = ['src/features/export/exportVideo.js', 'src/features/song/midi.js', 'src/features/song/musicxml.js'];
+const ON_DEMAND = [
+  'src/features/export/exportVideo.js',
+  'src/features/song/midi.js',
+  'src/features/song/musicxml.js',
+  'src/features/player/Wave.jsx',
+];
 
 const dist = new URL('../dist/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('.vite/manifest.json', dist)));

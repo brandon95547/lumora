@@ -1,11 +1,13 @@
 // The live preview: the animation drawn at the song's current time, and the transport under it. The
 // title can be dragged up or down on it (or moved with the arrow keys once the preview has focus).
-import { useEffect, useRef, useState } from 'react';
+// Wave covers it with the spectrum of what is playing (Wave.jsx).
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from '../../shared/ui/Button.jsx';
 import { clock } from '../../shared/ui/time.js';
 import { usePlayback } from './usePlayback.js';
 
 const TICK_MS = 100; // how often the time readout updates
+const Wave = lazy(() => import('./Wave.jsx')); // loaded the first time it is opened
 const STEP = 0.01; // of the frame's height, an arrow key's move of the title (Shift: five times)
 
 /**
@@ -52,6 +54,7 @@ export function Player({ audio, scene, draw, titleBand, onTitleMove }) {
   const canvas = useRef(null);
   const { playing, play, pause, seek, time } = usePlayback(audio);
   const [now, setNow] = useState(0);
+  const [wave, setWave] = useState(false); // the Wave view over the stage
   const { width, height } = scene.layout;
   const duration = scene.duration;
   const drag = useTitleDrag(canvas, titleBand, height, onTitleMove);
@@ -105,19 +108,26 @@ export function Player({ audio, scene, draw, titleBand, onTitleMove }) {
   const portrait = height > width;
   return (
     <div className="flex flex-col items-center gap-4">
-      <canvas
-        ref={canvas}
-        aria-label={
-          titleBand
-            ? 'Animation preview. Drag the title up or down, or use the up and down arrow keys here.'
-            : 'Animation preview'
-        }
-        role="img"
-        tabIndex={titleBand ? 0 : undefined}
-        {...drag}
-        className={`block touch-none rounded-2xl bg-black shadow-2xl shadow-black/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${portrait ? 'h-[min(72vh,52rem)] w-auto' : 'w-full'}`}
-        style={{ aspectRatio: `${width} / ${height}` }}
-      />
+      <div className="relative">
+        <canvas
+          ref={canvas}
+          aria-label={
+            titleBand
+              ? 'Animation preview. Drag the title up or down, or use the up and down arrow keys here.'
+              : 'Animation preview'
+          }
+          role="img"
+          tabIndex={titleBand ? 0 : undefined}
+          {...drag}
+          className={`block touch-none rounded-2xl bg-black shadow-2xl shadow-black/60 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${portrait ? 'h-[min(72vh,52rem)] w-auto' : 'w-full'}`}
+          style={{ aspectRatio: `${width} / ${height}` }}
+        />
+        {wave && (
+          <Suspense fallback={null}>
+            <Wave audio={audio} time={time} onClose={() => setWave(false)} />
+          </Suspense>
+        )}
+      </div>
       <div className="flex w-full max-w-3xl items-center gap-3">
         <Button
           label={playing ? 'Pause' : 'Play'}
@@ -144,6 +154,13 @@ export function Player({ audio, scene, draw, titleBand, onTitleMove }) {
           className="h-2 flex-1 cursor-pointer accent-accent"
         />
         <span className="w-12 text-sm tabular-nums text-muted">{clock(duration)}</span>
+        <Button
+          label="Wave"
+          icon="wave"
+          variant={wave ? 'primary' : 'quiet'}
+          aria-pressed={wave}
+          onClick={() => setWave((on) => !on)}
+        />
       </div>
     </div>
   );

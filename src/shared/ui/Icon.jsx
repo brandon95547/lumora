@@ -38,6 +38,7 @@ const PATHS = {
   ),
   x: <path d="M18 6 6 18M6 6l12 12" />,
   loader: <path d="M21 12a9 9 0 1 1-6.219-8.56" />,
+  wave: <path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3" />,
 };
 
 export function Icon({ name, className = 'size-4' }) {

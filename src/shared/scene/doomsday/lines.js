@@ -2,53 +2,17 @@
 // running bass), not just where it is loud. The sound's spectrum is read 100 times a second, and in
 // each register the pitches that just got louder (new notes, a bow's swell, vibrato) count most; their
 // average pitch is that register's line, and how much is changing is its motion. Doomsday's balls
-// trace these lines (balls.js).
+// trace these lines (balls.js); the Wave view shows where each register lies.
+
+import { fft, hann } from '../../audio/fft.js';
 
 const SIZE = 1024; // samples in each spectrum
-const LOW = [55, 400]; // Hz: the low register (bass, cellos, the left hand)
-const HIGH = [400, 6000]; // and the high (violins, voices, flutes, the melody)
+/** Hz: the low register (bass, cellos, the left hand), the dark ball's. */
+export const LOW = [55, 400];
+/** Hz: the high register (violins, voices, flutes, the melody), the light ball's. */
+export const HIGH = [400, 6000];
 const STILL = 0.15; // how much a held sound counts beside one that is changing
 const EVERY = 2; // spectra are read every second reading and the ones between filled in, for speed
-
-// The FFT's turns, worked out once: cos and sin of every step round the circle it needs.
-const COS = Float32Array.from({ length: SIZE / 2 }, (_, k) => Math.cos((-2 * Math.PI * k) / SIZE));
-const SIN = Float32Array.from({ length: SIZE / 2 }, (_, k) => Math.sin((-2 * Math.PI * k) / SIZE));
-
-/** An in-place radix-2 FFT of `re` and `im`, SIZE long. */
-function fft(re, im) {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      let swap = re[i];
-      re[i] = re[j];
-      re[j] = swap;
-      swap = im[i];
-      im[i] = im[j];
-      im[j] = swap;
-    }
-  }
-  for (let len = 2; len <= n; len <<= 1) {
-    const half = len >> 1;
-    const stride = n / len;
-    for (let i = 0; i < n; i += len) {
-      for (let k = 0; k < half; k++) {
-        const cr = COS[k * stride];
-        const ci = SIN[k * stride];
-        const a = i + k;
-        const b = a + half;
-        const tr = re[b] * cr - im[b] * ci;
-        const ti = re[b] * ci + im[b] * cr;
-        re[b] = re[a] - tr;
-        im[b] = im[a] - ti;
-        re[a] += tr;
-        im[a] += ti;
-      }
-    }
-  }
-}
 
 /** The mono sound at about 24 kHz (averaged down), which reaches past the high register's top. */
 function decimated(mono, rate) {
@@ -90,7 +54,7 @@ export function linesOf(mono, rate, count, perSecond) {
   const { samples, rate: r } = decimated(mono, rate);
   const hop = (r / perSecond) * EVERY;
   const read = Math.ceil(count / EVERY);
-  const window = Float32Array.from({ length: SIZE }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / SIZE));
+  const window = hann(SIZE);
   const binOf = (hz) => Math.max(1, Math.round((hz * SIZE) / r));
   const registers = [LOW, HIGH].map(([from, to]) => ({
     from: binOf(from),
