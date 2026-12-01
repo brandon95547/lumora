@@ -2,22 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { analyzeSound, soundAt } from './sound.js';
 
 const RATE = 48000;
+const attack = (i) => Math.min(1, i / (RATE * 0.01)); // a 10 ms rise, as an instrument's note has
 
-/** Four seconds: a bass thump at 1 s and 3 s, a bright noise burst (a cymbal) at 2 s. */
+/** Four seconds: a bass note at 1 s and 3 s (120 Hz, the dark ball's), a high one at 2 s (1 kHz, the light ball's). */
 function testSound() {
   const samples = new Float32Array(RATE * 4);
-  let seed = 1;
-  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
   for (const start of [1, 3]) {
     for (let i = 0; i < RATE * 0.3; i++) {
-      samples[start * RATE + i] += 0.8 * Math.sin((2 * Math.PI * 55 * i) / RATE) * Math.exp(-i / (RATE * 0.08));
+      samples[start * RATE + i] +=
+        0.8 * Math.sin((2 * Math.PI * 120 * i) / RATE) * Math.exp(-i / (RATE * 0.08)) * attack(i);
     }
   }
-  let last = 0;
   for (let i = 0; i < RATE * 0.2; i++) {
-    const white = random();
-    samples[2 * RATE + i] += 0.5 * (white - last) * Math.exp(-i / (RATE * 0.05)); // differenced: mostly highs
-    last = white;
+    samples[2 * RATE + i] += 0.5 * Math.sin((2 * Math.PI * 1000 * i) / RATE) * Math.exp(-i / (RATE * 0.05)) * attack(i);
   }
   return { numberOfChannels: 1, sampleRate: RATE, getChannelData: () => samples };
 }
@@ -26,14 +23,14 @@ const sound = analyzeSound(testSound());
 const near = (hits, time) => hits.some((h) => Math.abs(h.time - time) < 0.05);
 
 describe('analyzeSound', () => {
-  it('hears the bass thumps in the low end, and only there', () => {
+  it('hears the bass notes in the low register, and only there', () => {
     expect(near(sound.lowHits, 1)).toBe(true);
     expect(near(sound.lowHits, 3)).toBe(true);
     expect(near(sound.lowHits, 2)).toBe(false);
     expect(near(sound.highHits, 1)).toBe(false);
   });
 
-  it('hears the cymbal in the high end', () => {
+  it('hears the high note in the high register', () => {
     expect(near(sound.highHits, 2)).toBe(true);
   });
 

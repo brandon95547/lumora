@@ -51,3 +51,11 @@ light ball's line rather than a held chord or a cymbal. A ball's height is its l
 much is changing sets how wide and fast it swings and how far on ahead it flies, out into the
 clouds. The clouds now draw the balls among them by depth, so a ball passes behind the nearer
 clouds, with its light glowing through. A four-minute song is read in about a second, once.
+
+## Update: both balls in bands C–H
+
+Looking at the Wave view, the person chose the stretch of bands C to H (80 Hz–1.6 kHz) for the
+balls. It is split at 400 Hz between them: the dark ball follows C–E (80–400 Hz), the light ball F–H
+(400 Hz–1.6 kHz). Each ball's line, its level and its hits (and so the thrown balls, and the
+lightning from the dark ball's) now all come from its own register (`LOW` and `HIGH` in
+`doomsday/lines.js`), instead of the level from under 160 Hz and over 2.8 kHz.

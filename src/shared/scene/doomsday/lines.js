@@ -7,10 +7,11 @@
 import { fft, hann } from '../../audio/fft.js';
 
 const SIZE = 1024; // samples in each spectrum
-/** Hz: the low register (bass, cellos, the left hand), the dark ball's. */
-export const LOW = [55, 400];
-/** Hz: the high register (violins, voices, flutes, the melody), the light ball's. */
-export const HIGH = [400, 6000];
+// The two registers split the Wave view's bands C to H (80 Hz–1.6 kHz) between the balls.
+/** Hz: the low register, bands C–E (bass line, cellos, the left hand), the dark ball's. */
+export const LOW = [80, 400];
+/** Hz: the high register, bands F–H (violins, voices, the melody's body), the light ball's. */
+export const HIGH = [400, 1600];
 const STILL = 0.15; // how much a held sound counts beside one that is changing
 const EVERY = 2; // spectra are read every second reading and the ones between filled in, for speed
 

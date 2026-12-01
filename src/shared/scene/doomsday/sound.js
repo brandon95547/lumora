@@ -1,14 +1,11 @@
-// What Doomsday hears: the song's sound read 100 times a second into how loud its low end (the
-// bass and drums, the dark ball's) and its high end (the treble and cymbals, the light ball's) and
-// the whole of it are, the moments each end is struck, and the line each register's moving sound
-// draws (lines.js), which the balls trace. Worked out
-// once per sound, from the samples themselves, so it follows a recording as closely as a MIDI song's
+// What Doomsday hears: the song's sound read 100 times a second into how loud its low register
+// (80–400 Hz, the dark ball's) and its high register (400 Hz–1.6 kHz, the light ball's) and the whole
+// of it are, the moments each register is struck, and the line each register's moving sound draws
+// (lines.js), which the balls trace. Worked out once per sound, from the samples themselves, so it follows a recording as closely as a MIDI song's
 // own sound; reading it is a pure function of t.
-import { linesOf } from './lines.js';
+import { HIGH, LOW, linesOf } from './lines.js';
 
 export const RATE = 100; // readings a second
-const LOW_CUT = 160; // Hz: under this is the low end
-const HIGH_CUT = 2800; // Hz: over this is the high end
 const ATTACK = 0.55; // how much of a rise an envelope takes each reading
 const RELEASE = 0.09; // and of a fall
 const SPEED = [34, 80]; // world units a second through the tunnel, quiet to loud
@@ -86,7 +83,8 @@ export function hitsOf(values, gap) {
     const mean = sum / (Math.min(values.length, i + around + 1) - Math.max(0, i - around));
     const peak = jump[i] >= Math.max(...jump.slice(Math.max(0, i - 4), i + 5));
     const time = i / RATE;
-    if (!peak || jump[i] < 0.25 + 1.5 * mean) continue;
+    // A jump counts only where the band is really sounding, not where a little of the other leaks in.
+    if (!peak || values[i] < 0.15 || jump[i] < 0.25 + 1.5 * mean) continue;
     if (hits.length && time - hits[hits.length - 1].time < gap) continue;
     hits.push({ time, strength: Math.min(1, jump[i] / 1.2) });
   }
@@ -115,8 +113,12 @@ export function analyzeSound(buffer) {
   for (const c of channels) for (let i = 0; i < mono.length; i++) mono[i] += c[i] / channels.length;
   const step = Math.round(rate / RATE);
   const count = Math.ceil(mono.length / step);
-  const low = normalized(levels(filter(mono, rate, LOW_CUT, false), step, count));
-  const high = normalized(levels(filter(mono, rate, HIGH_CUT, true), step, count));
+  // Each ball's level and hits come from its own register, the same stretch its line is read from:
+  // each edge filtered twice (24 dB an octave), so a loud note in the other register doesn't leak in.
+  const edge = (input, cut, high) => filter(filter(input, rate, cut, high), rate, cut, high);
+  const band = ([from, to]) => edge(edge(mono, from, true), to, false);
+  const low = normalized(levels(band(LOW), step, count));
+  const high = normalized(levels(band(HIGH), step, count));
   const full = normalized(levels(mono, step, count));
   const loud = envelope(full);
   const lines = linesOf(mono, rate, count, RATE);

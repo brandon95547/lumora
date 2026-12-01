@@ -14,10 +14,10 @@ const at = (values, t) => values[Math.round(t * PER_SECOND)];
 
 describe('linesOf', () => {
   it('follows a melody up in the high register', () => {
-    // A violin-like line: a new note every quarter second, climbing from 500 Hz to 2 kHz.
+    // A violin-like line: a new note every quarter second, climbing from 450 Hz to 1.4 kHz.
     const lines = linesFrom(4, (t) => {
       const note = Math.floor(t * 4);
-      const hz = 500 * 2 ** (note / 8);
+      const hz = 450 * 2 ** (note / 10);
       return 0.3 * Math.sin(2 * Math.PI * hz * t) * Math.min(1, (t * 4 - note) * 20);
     });
     expect(at(lines.highPitch, 3.6)).toBeGreaterThan(at(lines.highPitch, 0.6) + 0.5);

@@ -71,7 +71,7 @@ deepest bass on the left to the highest highs on the right, on the ear's scale (
 same width). It is split into lettered bands, **A** (20–40 Hz) to **N** (16–20 kHz), grouped into
 bass (A–D), mids (E–I) and highs (J–N), with each band's range listed below; the loudest band's
 letter lights up. Two lines under the graph mark the stretches Doomsday's balls follow: the dark
-ball 55–400 Hz (B–E) and the light ball 400 Hz–6 kHz (F–K). Use the letters to say which part of
+ball 80–400 Hz (C–E) and the light ball 400 Hz–1.6 kHz (F–H). Use the letters to say which part of
 the sound a ball should follow. Press Wave again, its × or Escape to hide it.
 
 ### Styles and animations
@@ -116,16 +116,16 @@ song or a score. In **Through the Storm** a dark ball and a light ball fly down 
 towering storm clouds toward a blaze of light at its end, the way into another dimension, with rays
 of that light falling through the gaps, mist streaking past, and a faint warm glow (amber, rose,
 gold) slowly fading in and out behind the clouds. The sound is read 100 times a second (`doomsday/sound.js`, `lines.js`). Each ball traces
-the line its register's moving sound draws: the dark ball the low register (55–400 Hz: bass, cellos),
-the light ball the high (400 Hz–6 kHz: violins, voices, the melody). In each register the pitches
+the line its register's moving sound draws: the dark ball the low register (80–400 Hz, bands C–E: bass line,
+cellos), the light ball the high (400 Hz–1.6 kHz, bands F–H: violins, voices, the melody). In each register the pitches
 that just got louder (new notes, a bow's swell, vibrato) count most, so a ball follows what is
 moving rather than what is merely loud: it rises as its line climbs and falls as it descends, and
 the busier its register, the wider and faster it swings, out into the clouds of the walls and on
 ahead into them, passing behind the nearer clouds with its light glowing through. Each ball swells
-with its end of the sound (under 160 Hz for the dark, over 2.8 kHz for the light), and the tunnel
+with how loud its own register is, and the tunnel
 rushes by faster the louder the whole sound is, and faster still as the song goes on (two and a half
-times as fast by its end). Both shine with a heavenly light: the dark ball like the sun in an eclipse, a black sphere with a blazing corona, a burning rim and a jewel of light turning round its edge; the light ball radiant, white-hot in a golden bloom, with a halo and a star's glint. Their rays lengthen and their halos widen as their end of the sound swells. Each hit in an end throws off a smaller ball of its kind that spirals away into the
-light, and each bass hit sets off lightning in the clouds. In 3D the angles are Straight, Banked,
+times as fast by its end). Both shine with a heavenly light: the dark ball like the sun in an eclipse, a black sphere with a blazing corona, a burning rim and a jewel of light turning round its edge; the light ball radiant, white-hot in a golden bloom, with a halo and a star's glint. Their rays lengthen and their halos widen as their register swells. Each hit in a register throws off a smaller ball of its kind that spirals away into the
+light, and each hit in the dark ball's register sets off lightning in the clouds. In 3D the angles are Straight, Banked,
 Close and Wide; in 2D the camera looks straight down the tunnel.
 
 **Which hand plays a note** comes from the file when it says (a score's staff, a MIDI track).
